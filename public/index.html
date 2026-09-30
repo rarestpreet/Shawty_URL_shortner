@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>URL Shortener | Fast, Secure & Modern Link Shortener</title>
+  <meta name="description" content="A high-performance URL shortener built with Express.js and Redis, featuring custom aliases, QR codes, expiry, and real-time click analytics.">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22 100%22><text y=%22.9em%22 font-size=%2290%22>🔗</text></svg>">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-badges">
+        <span class="badge" id="service-status">
+          <span class="badge-dot" id="service-dot"></span>
+          <span id="service-status-text">Checking Service...</span>
+        </span>
+        <span class="badge" id="redis-status">
+          <span class="badge-dot" id="redis-dot"></span>
+          <span id="redis-status-text">Redis: Checking...</span>
+        </span>
+      </div>
+      <h1 class="hero-title">Shorten Links. <span class="gradient-text">Expand Reach.</span></h1>
+      <p class="hero-subtitle">High-performance URL shortener powered by Express.js & Redis. Generate custom aliases, track clicks, and create instant QR codes.</p>
+    </header>
+
+    <!-- Shortener Form Card -->
+    <main>
+      <section class="card" aria-label="Shorten URL">
+        <form id="shorten-form">
+          <div class="form-group">
+            <div class="input-with-button">
+              <input 
+                type="url" 
+                id="url-input" 
+                class="url-input" 
+                placeholder="Paste long link here (e.g., https://example.com/very/long/path)..." 
+                required
+                autocomplete="off"
+              >
+              <button type="submit" id="submit-btn" class="btn-primary">
+                <span>Shorten</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" id="options-toggle-btn" class="options-toggle" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Advanced Options (Custom Alias & Expiration)</span>
+          </button>
+
+          <div id="options-panel" class="options-panel hidden">
+            <div>
+              <label for="custom-alias" class="field-label">Custom Alias (optional)</label>
+              <input type="text" id="custom-alias" class="custom-input" placeholder="e.g. my-cool-link" maxlength="30">
+            </div>
+            <div>
+              <label for="expires-in" class="field-label">Expiration (optional)</label>
+              <select id="expires-in" class="custom-select">
+                <option value="">Never expire</option>
+                <option value="1">1 Hour</option>
+                <option value="24">24 Hours (1 Day)</option>
+                <option value="168">7 Days (1 Week)</option>
+                <option value="720">30 Days (1 Month)</option>
+              </select>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Result Card -->
+      <section id="result-card" class="card result-card hidden" aria-live="polite">
+        <div class="result-header">
+          <h3>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            Link Shortened Successfully!
+          </h3>
+          <span class="badge" id="result-created-at">Just now</span>
+        </div>
+
+        <div class="result-content">
+          <div class="result-details">
+            <div class="short-link-box">
+              <a href="#" id="result-short-url" target="_blank" rel="noopener noreferrer" class="short-url-text"></a>
+              <button type="button" id="copy-btn" class="btn-icon" title="Copy to clipboard">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span id="copy-btn-text">Copy</span>
+              </button>
+            </div>
+
+            <div class="meta-row">
+              <span class="meta-item">
+                <strong>Target:</strong>
+                <a href="#" id="result-orig-url" target="_blank" rel="noopener noreferrer" style="color: #94a3b8; text-decoration: underline; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block;"></a>
+              </span>
+              <span class="meta-item" id="result-expiry-badge" style="display: none;">
+                <strong>Expires:</strong> <span id="result-expiry-text"></span>
+              </span>
+            </div>
+          </div>
+
+          <div class="qr-preview">
+            <img id="result-qr-img" src="" alt="Short URL QR Code">
+            <a id="download-qr-btn" download="qrcode.png" href="" class="btn-icon" style="margin-top: 0.4rem; font-size: 0.75rem; padding: 0.25rem 0.6rem;">
+              Download QR
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Analytics & History Section -->
+      <section class="card" aria-label="Recent Links & Analytics">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" id="tab-recent">Recent Links</button>
+          <button type="button" class="tab-btn" id="tab-lookup">Lookup Link Stats</button>
+        </div>
+
+        <!-- Recent Links Tab Content -->
+        <div id="recent-view">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Short Code</th>
+                  <th>Original URL</th>
+                  <th>Clicks</th>
+                  <th>Created</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="recent-table-body">
+                <tr>
+                  <td colspan="5" style="text-align: center; color: var(--text-subtle); padding: 2rem;">No shortened URLs yet. Create your first link above!</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Lookup Tab Content -->
+        <div id="lookup-view" style="display: none;">
+          <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+            <input type="text" id="lookup-input" class="custom-input" placeholder="Enter short code (e.g., abc123)" style="flex: 1;">
+            <button type="button" id="lookup-btn" class="btn-primary" style="padding: 0.65rem 1.25rem;">Inspect</button>
+          </div>
+          <div id="lookup-result" style="display: none; background: var(--bg-input); border-radius: var(--radius-md); padding: 1.25rem; border: 1px solid var(--border-subtle);">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="alert-toast">
+    <span id="toast-message">Message</span>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
