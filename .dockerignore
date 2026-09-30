@@ -1,0 +1,34 @@
+# Git and VCS
+.git
+.gitignore
+
+# Dependencies & Build
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Tests & Coverage
+test/
+coverage/
+
+# IDE and editors
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.project
+.classpath
+
+# Documentation and Docker files
+docker-compose*.yml
+Dockerfile
+.dockerignore
+README.md
