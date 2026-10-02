@@ -1,18 +1,26 @@
 {
-  "name": "urlshortner",
+  "name": "shawty",
   "version": "1.0.0",
-  "description": "High-performance URL Shortener service built with Express.js and Redis",
+  "description": "Shawty - High-performance URL Shortener service built with Express.js, MongoDB, and Redis",
   "main": "src/server.js",
   "type": "module",
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "test:k6:collision": "k6 run k6/01-collision-test.js",
+    "test:k6:write": "k6 run k6/02-write-load-test.js",
+    "test:k6:read": "k6 run k6/03-read-load-test.js",
+    "test:k6:mixed": "k6 run k6/04-mixed-load-test.js",
+    "test:k6:stress": "k6 run k6/05-real-life-stress-test.js"
   },
   "keywords": [
+    "shawty",
     "url-shortener",
     "express",
+    "mongodb",
     "redis",
+    "k6",
     "node"
   ],
   "author": "",
