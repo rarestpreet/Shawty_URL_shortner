@@ -7,7 +7,7 @@ export class UrlService {
   /**
    * Shorten a URL with optional custom alias and expiration.
    */
-  static async shortenUrl({ url, customAlias, expiresInHours }) {
+  static async shortenUrl({ url, customAlias, expiresInHours, includeQr = true }) {
     if (!url || !isValidUrl(url)) {
       const error = new Error('Invalid URL. Must be a valid http:// or https:// URL.');
       error.status = 400;
@@ -27,39 +27,13 @@ export class UrlService {
       if (e.status) throw e;
     }
 
-    let shortCode;
-
+    let trimmedAlias = null;
     if (customAlias) {
-      const trimmedAlias = customAlias.trim();
+      trimmedAlias = customAlias.trim();
       if (!isValidAlias(trimmedAlias)) {
         const error = new Error('Custom alias must be 3-30 alphanumeric characters, hyphens, or underscores.');
         error.status = 400;
         throw error;
-      }
-
-      // Check MongoDB for existing alias
-      const exists = await Url.exists({ code: trimmedAlias });
-      if (exists) {
-        const error = new Error('Custom alias is already in use. Please pick another one.');
-        error.status = 409;
-        throw error;
-      }
-      shortCode = trimmedAlias;
-    } else {
-      let attempts = 0;
-      while (attempts < 5) {
-        const candidate = generateShortCode(6);
-        const exists = await Url.exists({ code: candidate });
-        if (!exists) {
-          shortCode = candidate;
-          break;
-        }
-        attempts++;
-      }
-
-      if (!shortCode) {
-        // Fallback to 7 chars
-        shortCode = generateShortCode(7);
       }
     }
 
@@ -73,26 +47,56 @@ export class UrlService {
       expiresAt = new Date(now.getTime() + ttlSeconds * 1000);
     }
 
-    const shortUrl = `${config.baseUrl}/${shortCode}`;
-    const qrCode = await QRCode.toDataURL(shortUrl, { width: 300, margin: 2 });
+    // Optimistic insert loop (retries only on rare code collision)
+    let urlRecord = null;
+    let attempts = 0;
+    const maxAttempts = trimmedAlias ? 1 : 5;
 
-    // Store record in MongoDB
-    const urlRecord = await Url.create({
-      code: shortCode,
-      originalUrl: url,
-      shortUrl,
-      clicks: 0,
-      expiresAt,
-    });
+    while (attempts < maxAttempts) {
+      const code = trimmedAlias || (attempts < 4 ? generateShortCode(6) : generateShortCode(7));
+      const shortUrl = `${config.baseUrl}/${code}`;
 
-    // TODO: Add caching using Redis here
-    // Example:
-    // const client = getClient();
-    // if (ttlSeconds) {
-    //   await client.set(`url:${shortCode}`, JSON.stringify(urlRecord), 'EX', ttlSeconds);
-    // } else {
-    //   await client.set(`url:${shortCode}`, JSON.stringify(urlRecord));
-    // }
+      try {
+        urlRecord = await Url.create({
+          code,
+          originalUrl: url,
+          shortUrl,
+          clicks: 0,
+          expiresAt,
+        });
+        break;
+      } catch (err) {
+        if (err.code === 11000) {
+          if (trimmedAlias) {
+            const error = new Error('Custom alias is already in use. Please pick another one.');
+            error.status = 409;
+            throw error;
+          }
+          attempts++;
+          continue;
+        }
+        throw err;
+      }
+    }
+
+    if (!urlRecord) {
+      const error = new Error('Unable to generate unique short code. Please try again.');
+      error.status = 500;
+      throw error;
+    }
+
+    let qrCode = null;
+    if (includeQr !== false) {
+      try {
+        qrCode = await QRCode.toDataURL(urlRecord.shortUrl, {
+          width: 140,
+          margin: 1,
+          errorCorrectionLevel: 'L',
+        });
+      } catch {
+        qrCode = null;
+      }
+    }
 
     return {
       code: urlRecord.code,

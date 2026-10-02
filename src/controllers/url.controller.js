@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { UrlService } from '../services/url.service.js';
@@ -5,10 +6,27 @@ import { UrlService } from '../services/url.service.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PAGE_404 = path.resolve(__dirname, '../../public/404.html');
+const PAGE_REDIRECT = path.resolve(__dirname, '../../public/redirect.html');
+
+let redirectTemplate = null;
+
+function renderRedirectPage(targetUrl, code) {
+  if (!redirectTemplate) {
+    redirectTemplate = fs.readFileSync(PAGE_REDIRECT, 'utf8');
+  }
+  const safeTargetUrl = targetUrl.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  return redirectTemplate
+    .replaceAll('{{TARGET_URL}}', safeTargetUrl)
+    .replaceAll('{TARGET_URL}', safeTargetUrl)
+    .replaceAll('{{TARGET_URL_JSON}}', JSON.stringify(targetUrl))
+    .replaceAll('{TARGET_URL_JSON}', JSON.stringify(targetUrl))
+    .replaceAll('{{CODE}}', code)
+    .replaceAll('{CODE}', code);
+}
 
 export async function createShortUrl(req, res, next) {
   try {
-    const { url, originalUrl, customAlias, expiresInHours } = req.body;
+    const { url, originalUrl, customAlias, expiresInHours, includeQr } = req.body;
     const targetUrl = url || originalUrl;
 
     if (!targetUrl) {
@@ -21,6 +39,7 @@ export async function createShortUrl(req, res, next) {
       url: targetUrl,
       customAlias,
       expiresInHours,
+      includeQr,
     });
 
     res.status(201).json({
@@ -51,6 +70,13 @@ export async function redirectToOriginal(req, res, next) {
       return res.status(404).json({ error: 'Short URL not found or expired' });
     }
 
+    // For browser users requesting HTML (unless ?direct=true is explicitly requested):
+    // Show the branded interim redirect page with countdown and destination preview!
+    if (req.accepts('html') && req.query.direct !== 'true') {
+      return res.status(200).send(renderRedirectPage(originalUrl, code));
+    }
+
+    // For APIs, crawlers, or direct redirect requests: send HTTP 302 Found immediately
     return res.redirect(302, originalUrl);
   } catch (error) {
     next(error);
