@@ -6,7 +6,8 @@
   <title>Shawty | Fast, Secure & Modern Link Shortener</title>
   <meta name="description" content="Shawty - A high-performance URL shortener built with Express.js, MongoDB, and Redis.">
   <link rel="stylesheet" href="./css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22 100%22><text y=%22.9em%22 font-size=%2290%22>🔗</text></svg>">
+  <link rel="icon" type="image/png" href="/shawty_logo.png">
+  <link rel="apple-touch-icon" href="/shawty_logo.png">
 </head>
 <body>
   <div class="container">
@@ -16,13 +17,16 @@
           <span class="badge-dot" id="service-dot"></span>
           <span id="service-status-text">Checking Service...</span>
         </span>
-        <span class="badge" id="redis-status">
-          <span class="badge-dot" id="redis-dot"></span>
-          <span id="redis-status-text">Redis: Checking...</span>
+        <span class="badge" id="cache-status">
+          <span class="badge-dot online" id="cache-dot"></span>
+          <span id="cache-status-text">Cache: In-Memory Engine</span>
         </span>
       </div>
+      <div class="brand-logo-hero-container">
+        <img src="/shawty_logo.png" alt="Shawty Logo" class="brand-logo-hero">
+      </div>
       <h1 class="hero-title">Shawty. <span class="gradient-text">Expand Reach.</span></h1>
-      <p class="hero-subtitle">High-performance URL shortener powered by Express.js, MongoDB & Redis. Generate custom aliases, track clicks, and create instant QR codes.</p>
+      <p class="hero-subtitle">High-performance URL shortener powered by Express.js & MongoDB with in-memory caching and queued click synchronization.</p>
     </header>
 
     <!-- Shortener Form Card -->
@@ -37,6 +41,7 @@
                 class="url-input" 
                 placeholder="Paste long link here (e.g., https://example.com/very/long/path)..." 
                 required
+                minlength="35"
                 autocomplete="off"
               >
               <button type="submit" id="submit-btn" class="btn-primary">

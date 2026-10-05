@@ -20,8 +20,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const serviceDot = document.getElementById('service-dot');
   const serviceStatusText = document.getElementById('service-status-text');
-  const redisDot = document.getElementById('redis-dot');
-  const redisStatusText = document.getElementById('redis-status-text');
+  const cacheDot = document.getElementById('cache-dot');
+  const cacheStatusText = document.getElementById('cache-status-text');
 
   const tabRecent = document.getElementById('tab-recent');
   const tabLookup = document.getElementById('tab-lookup');
@@ -59,18 +59,18 @@ document.addEventListener('DOMContentLoaded', () => {
         serviceStatusText.textContent = 'Service: Degraded';
       }
 
-      if (data.redis === 'UP') {
-        redisDot.classList.add('online');
-        redisStatusText.textContent = 'Redis: Connected';
+      if (data.cache && data.cache.status === 'ACTIVE') {
+        cacheDot.classList.add('online');
+        cacheStatusText.textContent = `Cache: Active (${data.cache.activeCacheEntries || 0} cached)`;
       } else {
-        redisDot.classList.remove('online');
-        redisStatusText.textContent = 'Redis: In-Memory Mode';
+        cacheDot.classList.remove('online');
+        cacheStatusText.textContent = 'Cache: Idle';
       }
     } catch {
       serviceDot.classList.remove('online');
       serviceStatusText.textContent = 'Service: Offline';
-      redisDot.classList.remove('online');
-      redisStatusText.textContent = 'Redis: Offline';
+      cacheDot.classList.remove('online');
+      cacheStatusText.textContent = 'Cache: Offline';
     }
   }
 
@@ -84,7 +84,15 @@ document.addEventListener('DOMContentLoaded', () => {
   shortenForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const url = urlInput.value.trim();
-    if (!url) return;
+    if (!url) {
+      showToast('Please enter a destination URL', true);
+      return;
+    }
+
+    if (url.length < 35) {
+      showToast('URL is too short to be shortened further (minimum 35 characters)', true);
+      return;
+    }
 
     const customAlias = customAliasInput.value.trim();
     const expiresInHours = expiresInSelect.value;
