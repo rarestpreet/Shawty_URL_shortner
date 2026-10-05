@@ -31,6 +31,7 @@ export async function createShortUrl(req, res, next) {
 
     if (!targetUrl) {
       return res.status(400).json({
+        success: false,
         error: 'Missing required field: "url"',
       });
     }

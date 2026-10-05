@@ -1,15 +1,18 @@
-import { isRedisReady } from '../config/redis.js';
 import { isMongoReady } from '../config/db.js';
+import { urlCache } from '../cache/urlCache.js';
 
 export function getHealth(req, res) {
-  const redisConnected = isRedisReady();
   const mongoConnected = isMongoReady();
+  const cacheStats = urlCache.getStats();
 
   res.status(200).json({
     status: 'UP',
-    service: 'urlshortner',
+    service: 'shawty',
     database: mongoConnected ? 'CONNECTED' : 'DISCONNECTED',
-    redis: redisConnected ? 'UP' : 'DOWN',
+    cache: {
+      status: 'ACTIVE',
+      ...cacheStats,
+    },
     timestamp: new Date().toISOString(),
     uptime: Math.floor(process.uptime()),
   });

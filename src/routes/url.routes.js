@@ -3,8 +3,9 @@ import { createShortUrl, getUrlStats, getRecentUrls } from '../controllers/url.c
 
 const router = Router();
 
-// POST /api/shorten
+// POST /api/shorten and POST /api/urls
 router.post('/shorten', createShortUrl);
+router.post('/urls', createShortUrl);
 
 // GET /api/urls
 router.get('/urls', getRecentUrls);

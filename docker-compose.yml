@@ -16,21 +16,6 @@ services:
     networks:
       - urlshortner-net
 
-  redis:
-    image: redis:7-alpine
-    container_name: urlshortner-redis
-    restart: unless-stopped
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-      start_period: 2s
-    networks:
-      - urlshortner-net
-
   app:
     build:
       context: .
@@ -44,13 +29,11 @@ services:
       SERVER_PORT: ${SERVER_PORT:-8080}
       BASE_URL: http://localhost:${SERVER_PORT:-8080}
       MONGODB_URI: mongodb://mongo:27017/urlshortner
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_TIMEOUT: ${REDIS_TIMEOUT:-5000}
+      CACHE_TTL_MS: ${CACHE_TTL_MS:-600000}
+      CLICK_FLUSH_INTERVAL_MS: ${CLICK_FLUSH_INTERVAL_MS:-5000}
+      MIN_URL_LENGTH: ${MIN_URL_LENGTH:-35}
     depends_on:
       mongo:
-        condition: service_healthy
-      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/api/health"]

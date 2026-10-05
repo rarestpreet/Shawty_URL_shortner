@@ -1,31 +1,23 @@
 import QRCode from 'qrcode';
 import { Url } from '../models/url.model.js';
 import { config } from '../config/env.js';
-import { generateShortCode, isValidAlias, isValidUrl } from '../utils/base62.js';
+import { generateShortCode, isValidAlias } from '../utils/base62.js';
+import { validateUrlToShorten } from '../utils/urlValidator.js';
+import { urlCache } from '../cache/urlCache.js';
 
 export class UrlService {
   /**
    * Shorten a URL with optional custom alias and expiration.
    */
   static async shortenUrl({ url, customAlias, expiresInHours, includeQr = true }) {
-    if (!url || !isValidUrl(url)) {
-      const error = new Error('Invalid URL. Must be a valid http:// or https:// URL.');
+    const validation = validateUrlToShorten(url);
+    if (!validation.isValid) {
+      const error = new Error(validation.error);
       error.status = 400;
       throw error;
     }
 
-    // Prevent recursive shortening of our own short URLs
-    try {
-      const parsed = new URL(url);
-      const hostUrl = new URL(config.baseUrl);
-      if (parsed.host === hostUrl.host) {
-        const error = new Error('Cannot shorten an existing short URL from this service.');
-        error.status = 400;
-        throw error;
-      }
-    } catch (e) {
-      if (e.status) throw e;
-    }
+    const sanitizedUrl = validation.sanitizedUrl;
 
     let trimmedAlias = null;
     if (customAlias) {
@@ -38,13 +30,39 @@ export class UrlService {
     }
 
     const now = new Date();
-    let expiresAt = null;
-    let ttlSeconds = null;
+    // Default expiration: 3 days (72 hours) from creation if not explicitly specified
+    const hours = (expiresInHours && Number(expiresInHours) > 0) ? Number(expiresInHours) : 72;
+    const ttlSeconds = Math.round(hours * 3600);
+    const expiresAt = new Date(now.getTime() + ttlSeconds * 1000);
 
-    if (expiresInHours && Number(expiresInHours) > 0) {
-      const hours = Number(expiresInHours);
-      ttlSeconds = Math.round(hours * 3600);
-      expiresAt = new Date(now.getTime() + ttlSeconds * 1000);
+    // Deduplication check: if no custom alias was requested, reuse an existing active short link
+    if (!trimmedAlias && !expiresInHours) {
+      const existing = await Url.findOne({
+        originalUrl: sanitizedUrl,
+        $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
+      }).lean();
+
+      if (existing) {
+        urlCache.set(existing.code, {
+          originalUrl: existing.originalUrl,
+          expiresAt: existing.expiresAt,
+        });
+
+        const qrCode = includeQr !== false
+          ? await QRCode.toDataURL(existing.shortUrl, { width: 140, margin: 1, errorCorrectionLevel: 'L' }).catch(() => null)
+          : null;
+
+        return {
+          code: existing.code,
+          originalUrl: existing.originalUrl,
+          shortUrl: existing.shortUrl,
+          clicks: existing.clicks,
+          createdAt: existing.createdAt,
+          lastAccessedAt: existing.lastAccessedAt,
+          expiresAt: existing.expiresAt,
+          qrCode,
+        };
+      }
     }
 
     // Optimistic insert loop (retries only on rare code collision)
@@ -59,7 +77,7 @@ export class UrlService {
       try {
         urlRecord = await Url.create({
           code,
-          originalUrl: url,
+          originalUrl: sanitizedUrl,
           shortUrl,
           clicks: 0,
           expiresAt,
@@ -84,6 +102,12 @@ export class UrlService {
       error.status = 500;
       throw error;
     }
+
+    // Populate in-memory cache immediately
+    urlCache.set(urlRecord.code, {
+      originalUrl: urlRecord.originalUrl,
+      expiresAt: urlRecord.expiresAt,
+    });
 
     let qrCode = null;
     if (includeQr !== false) {
@@ -112,31 +136,20 @@ export class UrlService {
 
   /**
    * Resolve short code to original URL and increment click count.
+   * Utilizes in-memory UrlCache for sub-millisecond lookups and queued click buffering.
    */
   static async resolveUrl(code) {
     if (!code) return null;
 
-    // TODO: Add caching using Redis here (Cache-Aside pattern)
-    // 1. Check Redis cache first:
-    // const client = getClient();
-    // const cached = await client.get(`url:${code}`);
-    // if (cached) {
-    //   const parsed = JSON.parse(cached);
-    //   // Asynchronously increment clicks in MongoDB
-    //   Url.updateOne({ code }, { $inc: { clicks: 1 }, $set: { lastAccessedAt: new Date() } }).exec();
-    //   return parsed.originalUrl;
-    // }
+    // 1. Check in-memory cache first (sub-millisecond read, 0 DB roundtrips)
+    const cached = urlCache.get(code);
+    if (cached) {
+      urlCache.incrementClick(code);
+      return cached.originalUrl;
+    }
 
-    // Fetch and update click count in MongoDB
-    const record = await Url.findOneAndUpdate(
-      { code },
-      {
-        $inc: { clicks: 1 },
-        $set: { lastAccessedAt: new Date() },
-      },
-      { new: true }
-    );
-
+    // 2. Cache Miss: Fetch from MongoDB
+    const record = await Url.findOne({ code }).lean();
     if (!record) return null;
 
     // Verify expiration in case MongoDB TTL background sweep hasn't run yet
@@ -144,22 +157,22 @@ export class UrlService {
       return null;
     }
 
-    // TODO: Store / refresh in Redis cache here
-    // await client.set(`url:${code}`, JSON.stringify(record));
+    // 3. Populate in-memory cache and record buffered click
+    urlCache.set(code, {
+      originalUrl: record.originalUrl,
+      expiresAt: record.expiresAt,
+    });
+    urlCache.incrementClick(code);
 
     return record.originalUrl;
   }
 
   /**
    * Get metadata and analytics for a short code.
+   * Merges persisted MongoDB clicks with real-time in-memory buffered clicks.
    */
   static async getUrlStats(code) {
     if (!code) return null;
-
-    // TODO: Add caching using Redis here
-    // const client = getClient();
-    // const cached = await client.get(`url:${code}`);
-    // if (cached) return JSON.parse(cached);
 
     const record = await Url.findOne({ code }).lean();
     if (!record) return null;
@@ -169,11 +182,20 @@ export class UrlService {
       return null;
     }
 
+    // Add un-flushed in-memory clicks for real-time accuracy
+    const cached = urlCache.get(code);
+    const livePendingClicks = cached ? cached.clickCnt : 0;
+
     const shortUrl = record.shortUrl || `${config.baseUrl}/${record.code}`;
-    const qrCode = await QRCode.toDataURL(shortUrl, { width: 300, margin: 2 });
+    const qrCode = await QRCode.toDataURL(shortUrl, {
+      width: 140,
+      margin: 1,
+      errorCorrectionLevel: 'L',
+    });
 
     return {
       ...record,
+      clicks: record.clicks + livePendingClicks,
       shortUrl,
       qrCode,
     };

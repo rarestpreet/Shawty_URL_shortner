@@ -1,7 +1,7 @@
 {
   "name": "shawty",
   "version": "1.0.0",
-  "description": "Shawty - High-performance URL Shortener service built with Express.js, MongoDB, and Redis",
+  "description": "Shawty - High-performance URL Shortener service built with Express.js and MongoDB with in-memory caching and background sync",
   "main": "src/server.js",
   "type": "module",
   "scripts": {
@@ -19,7 +19,7 @@
     "url-shortener",
     "express",
     "mongodb",
-    "redis",
+    "in-memory-cache",
     "k6",
     "node"
   ],
@@ -30,7 +30,6 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "helmet": "^8.0.0",
-    "ioredis": "^5.4.2",
     "mongoose": "^9.10.3",
     "morgan": "^1.10.0",
     "qrcode": "^1.5.4"
