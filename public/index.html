@@ -3,15 +3,66 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Shawty | Fast, Secure & Modern Link Shortener</title>
-  <meta name="description" content="Shawty - A high-performance URL shortener built with Express.js, MongoDB, and Redis.">
+  <title>Shawty | Fast, Minimalist In-Memory URL Shortener</title>
+  <meta name="description" content="Shawty - High-performance URL shortener with in-memory caching, rolling 3-day expiration, and automatic copy-detection Chrome extension.">
   <link rel="stylesheet" href="./css/style.css">
-  <link rel="icon" type="image/png" href="/shawty_logo.png">
-  <link rel="apple-touch-icon" href="/shawty_logo.png">
+  <link rel="icon" type="image/png" href="./shawty_logo.png">
+  <link rel="apple-touch-icon" href="./shawty_logo.png">
 </head>
 <body>
+  <!-- Top Navigation Bar -->
+  <header class="site-header">
+    <div class="nav-container">
+      <div class="nav-left">
+        <a href="/" class="brand-link">
+          <img src="./shawty_logo.png" alt="Shawty Logo" class="brand-logo-nav">
+          <span class="brand-title">Shawty</span>
+          <span class="nav-badge-pill">v1.0</span>
+        </a>
+        <nav class="nav-links">
+          <a href="#features" class="nav-link">Features</a>
+          <a href="#shorten-section" class="nav-link">Shorten</a>
+          <a href="#analytics-section" class="nav-link">Analytics</a>
+          <a href="#extension-section" class="nav-link">Extension</a>
+        </nav>
+      </div>
+
+      <div class="nav-right">
+        <!-- Social: GitHub -->
+        <a href="https://github.com/" target="_blank" rel="noopener noreferrer" class="social-nav-btn" title="GitHub Profile / Repository" aria-label="GitHub">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+          </svg>
+        </a>
+
+        <!-- Social: LinkedIn -->
+        <a href="https://linkedin.com/" target="_blank" rel="noopener noreferrer" class="social-nav-btn" title="LinkedIn Profile" aria-label="LinkedIn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
+            <rect x="2" y="9" width="4" height="12"></rect>
+            <circle cx="4" cy="4" r="2"></circle>
+          </svg>
+        </a>
+
+        <!-- Download Extension CTA -->
+        <a href="#extension-section" id="header-download-ext-btn" class="btn-ext-header" title="Download Shawty Chrome Extension">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="12" r="4"></circle>
+            <line x1="21.17" y1="8" x2="12" y2="8"></line>
+            <line x1="3.95" y1="6.06" x2="8.54" y2="14"></line>
+            <line x1="10.88" y1="21.94" x2="15.46" y2="14"></line>
+          </svg>
+          <span>Get Extension</span>
+          <span class="ext-badge-pill">Chrome</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
   <div class="container">
-    <header>
+    <!-- Hero Header -->
+    <section class="hero-section">
       <div class="header-badges">
         <span class="badge" id="service-status">
           <span class="badge-dot" id="service-dot"></span>
@@ -22,15 +73,101 @@
           <span id="cache-status-text">Cache: In-Memory Engine</span>
         </span>
       </div>
+
       <div class="brand-logo-hero-container">
-        <img src="/shawty_logo.png" alt="Shawty Logo" class="brand-logo-hero">
+        <img src="./shawty_logo.png" alt="Shawty Logo" class="brand-logo-hero">
       </div>
       <h1 class="hero-title">Shawty. <span class="gradient-text">Expand Reach.</span></h1>
-      <p class="hero-subtitle">High-performance URL shortener powered by Express.js & MongoDB with in-memory caching and queued click synchronization.</p>
-    </header>
+      <p class="hero-subtitle">High-throughput URL shortener with in-memory caching, automated copy detection, and smart rolling expiration.</p>
+    </section>
+
+    <!-- Project Features & Extension Highlight Section -->
+    <section id="features" class="features-section" aria-label="Project Features">
+      <div class="section-badge-row">
+        <span class="section-eyebrow">Architecture & Capabilities</span>
+      </div>
+      <h2 class="section-headline">Engineered for Extreme Speed & Frictionless Link Management</h2>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </div>
+          <h3>Automatic Copy Interception</h3>
+          <p>The companion Chrome extension listens for webpage copy events and watches the clipboard, instantly offering to shorten URLs without switching tabs.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </div>
+          <h3>Sub-Millisecond In-Memory Engine</h3>
+          <p>Redirects are served directly from an optimized in-memory cache with atomic click delta subtractions and non-blocking background MongoDB synchronization.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <h3>Rolling 3-Day Expiration</h3>
+          <p>Inactive links naturally expire after 72 hours to keep the database lean. Every click extends link lifetime by another 72 hours automatically.</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+            </svg>
+          </div>
+          <h3>QR Code & Live Analytics</h3>
+          <p>Generate downloadable high-res QR codes on demand and inspect real-time click counts, creation timestamps, and target destinations via the lookup console.</p>
+        </div>
+      </div>
+
+      <!-- Extension Callout Banner -->
+      <div id="extension-section" class="extension-spotlight-card">
+        <div class="extension-spotlight-content">
+          <div class="extension-badge-tag">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <circle cx="12" cy="12" r="4"></circle>
+            </svg>
+            <span>Shawty Browser Extension • Manifest V3</span>
+          </div>
+          <h3 class="extension-spotlight-title">Never Paste a Link Manually Again</h3>
+          <p class="extension-spotlight-desc">
+            Copy any long URL on any website. Shawty automatically detects it, verifies validity, deduplicates, and provides a ready-to-copy short link via desktop notification and popup badge. No clipboard hijacking — you explicitly choose when to copy.
+          </p>
+          <div class="extension-spotlight-actions">
+            <a href="#extension-section" class="btn-primary btn-ext-cta">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download Extension</span>
+              <span class="badge-mini">Coming to Web Store</span>
+            </a>
+            <span class="extension-local-note">
+              Developer Mode: Load unpacked from <code>extension/</code> folder in this repository.
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- Shortener Form Card -->
-    <main>
+    <main id="shorten-section">
       <section class="card" aria-label="Shorten URL">
         <form id="shorten-form">
           <div class="form-group">
@@ -70,7 +207,7 @@
             <div>
               <label for="expires-in" class="field-label">Expiration (optional)</label>
               <select id="expires-in" class="custom-select">
-                <option value="">Never expire</option>
+                <option value="">Default (3 Days / Rolling Extension)</option>
                 <option value="1">1 Hour</option>
                 <option value="24">24 Hours (1 Day)</option>
                 <option value="168">7 Days (1 Week)</option>
@@ -85,7 +222,7 @@
       <section id="result-card" class="card result-card hidden" aria-live="polite">
         <div class="result-header">
           <h3>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
               <polyline points="22 4 12 14.01 9 11.01"></polyline>
             </svg>
@@ -110,7 +247,7 @@
             <div class="meta-row">
               <span class="meta-item">
                 <strong>Target:</strong>
-                <a href="#" id="result-orig-url" target="_blank" rel="noopener noreferrer" style="color: #94a3b8; text-decoration: underline; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block;"></a>
+                <a href="#" id="result-orig-url" target="_blank" rel="noopener noreferrer" style="color: var(--text-muted); text-decoration: underline; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block;"></a>
               </span>
               <span class="meta-item" id="result-expiry-badge" style="display: none;">
                 <strong>Expires:</strong> <span id="result-expiry-text"></span>
@@ -128,7 +265,7 @@
       </section>
 
       <!-- Analytics & History Section -->
-      <section class="card" aria-label="Recent Links & Analytics">
+      <section id="analytics-section" class="card" aria-label="Recent Links & Analytics">
         <div class="tabs">
           <button type="button" class="tab-btn active" id="tab-recent">Recent Links</button>
           <button type="button" class="tab-btn" id="tab-lookup">Lookup Link Stats</button>
@@ -169,6 +306,52 @@
       </section>
     </main>
   </div>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="footer-container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div class="brand-link">
+            <img src="./shawty_logo.png" alt="Shawty Logo" class="brand-logo-footer">
+            <span class="brand-title">Shawty</span>
+          </div>
+          <p class="footer-tagline">Minimalist, ultra-fast URL shortener with automated browser extension detection and rolling expiration.</p>
+        </div>
+
+        <div class="footer-links-group">
+          <span class="footer-group-title">Navigation</span>
+          <a href="#features" class="footer-link">Features</a>
+          <a href="#shorten-section" class="footer-link">Shorten URL</a>
+          <a href="#analytics-section" class="footer-link">Analytics & Stats</a>
+          <a href="#extension-section" class="footer-link">Chrome Extension</a>
+        </div>
+
+        <div class="footer-links-group">
+          <span class="footer-group-title">Developer & Connect</span>
+          <a href="https://github.com/" target="_blank" rel="noopener noreferrer" class="footer-link footer-social-link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+            <span>GitHub</span>
+          </a>
+          <a href="https://linkedin.com/" target="_blank" rel="noopener noreferrer" class="footer-link footer-social-link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
+            <span>LinkedIn</span>
+          </a>
+          <a href="/api/health" target="_blank" class="footer-link">System Health API</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span class="copyright">© 2026 Shawty URL Shortener. Built with Express.js, MongoDB, In-Memory Engine & Manifest V3.</span>
+        <div class="footer-badges-list">
+          <span class="tech-pill">Express.js</span>
+          <span class="tech-pill">MongoDB</span>
+          <span class="tech-pill">In-Memory Sync</span>
+          <span class="tech-pill">MV3 Extension</span>
+        </div>
+      </div>
+    </div>
+  </footer>
 
   <!-- Toast Notification -->
   <div id="toast" class="alert-toast">
