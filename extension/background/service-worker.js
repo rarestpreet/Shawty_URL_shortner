@@ -1,85 +1,163 @@
 /**
- * Background Service Worker for Shawty URL Shortener Extension (Manifest V3).
+ * Central Background Service Worker for Shawty URL Shortener (Manifest V3).
  *
  * Responsibilities:
- * 1. Listen for URL_COPIED messages from content scripts.
- * 2. Handle context menu link/selection copy actions.
- * 3. Deduplicate events within an in-memory window.
- * 4. Call backend shortening API.
- * 5. Update extension badge and show non-intrusive notification.
- * 6. Store latest result and history in chrome.storage.local.
+ * 1. Coordinate both URL intake flows:
+ *    - Flow 1: Webpage copy events from content scripts
+ *    - Flow 2: Periodic clipboard analysis from offscreen document
+ * 2. Manage the offscreen document lifecycle for clipboard observation.
+ * 3. Enforce the Common URL Pipeline:
+ *    Normalize/trim -> isValidLongUrl -> Deduplicate -> Call Shortening API -> Update UI/Notify.
+ * 4. Register context menus ("Shorten with Shawty").
+ * 5. Update extension action badge & display non-intrusive notification.
+ * 6. Never overwrite user clipboard automatically (user clicks Copy).
  */
 
-import { validateUrl, MIN_URL_LENGTH } from '../utils/url-validator.js';
-import { shortenUrl } from '../services/api.js';
+import { isValidLongUrl, normalizeUrl, MIN_URL_LENGTH } from '../services/url-validator.js';
+import { shortenUrl } from '../services/shortening-api.js';
+import { deduplicator } from '../utils/deduplication.js';
 import { saveShortenedUrl, setBadge, isAutoShortenEnabled } from '../utils/storage.js';
 
-// In-flight and recent URL deduplication map: [url -> timestamp]
-const processedUrls = new Map();
-const DEDUPE_WINDOW_MS = 3000;
+const OFFSCREEN_DOCUMENT_PATH = 'offscreen/offscreen.html';
 
 /**
- * Clean up old entries from deduplication map.
+ * Ensure the offscreen document exists for clipboard watching (Flow 2).
  */
-function pruneDedupeMap() {
-  const now = Date.now();
-  for (const [url, time] of processedUrls.entries()) {
-    if (now - time > DEDUPE_WINDOW_MS) {
-      processedUrls.delete(url);
+async function setupOffscreenDocument() {
+  if (!chrome.offscreen) {
+    console.debug('[Shawty] chrome.offscreen API not available');
+    return;
+  }
+
+  try {
+    if (chrome.offscreen.hasDocument) {
+      const hasDoc = await chrome.offscreen.hasDocument();
+      if (hasDoc) return;
+    } else if (chrome.runtime.getContexts) {
+      const existing = await chrome.runtime.getContexts({
+        contextTypes: ['OFFSCREEN_DOCUMENT'],
+      });
+      if (existing && existing.length > 0) return;
+    }
+
+    await chrome.offscreen.createDocument({
+      url: OFFSCREEN_DOCUMENT_PATH,
+      reasons: [chrome.offscreen.Reason.CLIPBOARD],
+      justification: 'Periodically checks clipboard for qualifying long URLs to shorten.',
+    });
+    console.debug('[Shawty] Offscreen document created for clipboard watching.');
+  } catch (err) {
+    if (!err.message?.includes('Only a single offscreen document may be created')) {
+      console.debug('[Shawty] Offscreen setup note:', err.message);
     }
   }
 }
 
 /**
- * Central Pipeline for processing candidate URLs.
- * @param {string} candidateUrl
- * @param {string} triggerSource 'text_copy' | 'context_menu' | 'manual_popup'
+ * Format friendly source label for UI notifications.
  */
-async function processUrlShortening(candidateUrl, triggerSource = 'text_copy') {
-  pruneDedupeMap();
+function formatSourceLabel(source) {
+  switch (source) {
+    case 'page_copy':
+      return 'Webpage Copy';
+    case 'clipboard':
+      return 'Clipboard Watcher';
+    case 'manual_input':
+      return 'Manual Input';
+    case 'context_menu':
+      return 'Context Menu';
+    default:
+      return 'Detected';
+  }
+}
 
-  // 1. Layered Validation
-  const validation = validateUrl(candidateUrl, MIN_URL_LENGTH);
-  if (!validation.isValid || !validation.normalizedUrl) {
-    console.debug('[Shawty] Rejected candidate:', candidateUrl, validation.reason);
-    if (triggerSource === 'context_menu') {
-      showNotification('Shawty Shortener', `Link not shortened: ${validation.reason || 'Invalid URL'}`);
+/**
+ * COMMON URL SHORTENING PIPELINE
+ *
+ * Input text
+ *    ↓
+ * Normalize/trim
+ *    ↓
+ * Check valid URL (isValidLongUrl)
+ *    ↓
+ * Only allow http:// and https://
+ *    ↓
+ * Check minimum URL length (>= 35)
+ *    ↓
+ * Deduplicate recently processed URLs
+ *    ↓
+ * Call Shawty shortening API
+ *    ↓
+ * Receive shortened URL
+ *    ↓
+ * Notify / update extension UI
+ *
+ * @param {string} candidateText
+ * @param {'page_copy'|'clipboard'|'manual_input'|'context_menu'} source
+ */
+export async function processCommonUrlPipeline(candidateText, source = 'page_copy') {
+  // 1. Normalize and trim
+  const trimmed = (candidateText || '').trim();
+  if (!trimmed) return null;
+
+  // 2. Validate URL (>= 35 chars, http/https, structural hostname)
+  if (!isValidLongUrl(trimmed, MIN_URL_LENGTH)) {
+    console.debug('[Shawty] Candidate rejected by pipeline:', trimmed.substring(0, 40));
+    if (source === 'context_menu') {
+      showNotification('Shawty Shortener', 'Selected text is not a valid qualifying URL (≥ 35 chars).');
     }
-    return;
+    return null;
   }
 
-  const targetUrl = validation.normalizedUrl;
+  const normalized = normalizeUrl(trimmed);
+  if (!normalized) return null;
 
-  // 2. In-memory Deduplication Check
-  const now = Date.now();
-  if (processedUrls.has(targetUrl) && now - processedUrls.get(targetUrl) < DEDUPE_WINDOW_MS) {
-    console.debug('[Shawty] Duplicate request ignored for:', targetUrl);
-    return;
+  // 3. Deduplication check across all intake channels
+  if (deduplicator.isDuplicate(normalized)) {
+    console.debug('[Shawty] Ignored duplicate candidate within window:', normalized);
+    return null;
   }
-  processedUrls.set(targetUrl, now);
+  deduplicator.markProcessed(normalized);
+
+  // 4. Verify auto-shorten preference for passive channels
+  if (source === 'page_copy' || source === 'clipboard') {
+    const enabled = await isAutoShortenEnabled();
+    if (!enabled) {
+      console.debug('[Shawty] Auto-shortening is disabled in settings.');
+      return null;
+    }
+  }
 
   try {
-    console.debug('[Shawty] Calling backend to shorten:', targetUrl);
+    console.debug(`[Shawty] Shortening candidate via ${source}:`, normalized);
 
-    // 3. Call Backend Shortener API
-    const result = await shortenUrl(targetUrl);
+    // 5. Call Shawty shortening API
+    const apiResult = await shortenUrl(normalized);
 
-    // 4. Save to Local Storage & History
-    await saveShortenedUrl(result);
+    // 6. Record source and persist to storage
+    const record = {
+      ...apiResult,
+      source,
+    };
+    await saveShortenedUrl(record);
 
-    // 5. Update Extension Badge (Visual cue to open popup)
-    await setBadge('✓', '#10b981');
+    // 7. Update Action Badge to cue user
+    await setBadge('✓', '#18181b');
 
-    // 6. Non-intrusive Browser Notification
+    // 8. Trigger non-intrusive browser notification
+    const sourceLabel = formatSourceLabel(source);
     showNotification(
-      "Why don't you try this shortened URL?",
-      `${result.shortUrl}\n\nClick the extension icon to view or copy it!`
+      'URL Shortened With Shawty',
+      `Detected from: ${sourceLabel}\n${record.shortUrl}\n\nClick extension icon to copy!`
     );
+
+    return record;
   } catch (err) {
-    console.error('[Shawty] Shortening failed:', err.message);
-    if (triggerSource === 'context_menu') {
-      showNotification('Shawty Error', `Could not shorten link: ${err.message}`);
+    console.error('[Shawty] Shortening API failed:', err.message);
+    if (source === 'context_menu' || source === 'manual_input') {
+      showNotification('Shawty Error', `Could not shorten URL: ${err.message}`);
     }
+    return null;
   }
 }
 
@@ -111,14 +189,14 @@ function showNotification(title, message) {
 }
 
 /**
- * Top-level notification click listener (clears badge).
+ * Clear action badge when user clicks notification.
  */
 chrome.notifications.onClicked.addListener(() => {
   setBadge('');
 });
 
 /**
- * Initialize Context Menus.
+ * Setup Context Menus ("Shorten with Shawty").
  */
 function setupContextMenus() {
   try {
@@ -146,11 +224,9 @@ function setupContextMenus() {
   }
 }
 
-chrome.runtime.onInstalled.addListener(setupContextMenus);
-chrome.runtime.onStartup.addListener(setupContextMenus);
-
 /**
  * Handle Context Menu Clicks.
+ * For a clicked link, uses the URL supplied by context-menu event directly.
  */
 chrome.contextMenus.onClicked.addListener(async (info) => {
   let targetUrl = '';
@@ -164,28 +240,49 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
   }
 
   if (targetUrl) {
-    await processUrlShortening(targetUrl, 'context_menu');
+    await processCommonUrlPipeline(targetUrl, 'context_menu');
   }
 });
 
 /**
- * Listen for Messages from Content Scripts.
+ * Listen for Messages from Content Scripts, Offscreen Document, and Popup.
  */
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.type === 'URL_COPIED' && message.url) {
-    isAutoShortenEnabled().then((enabled) => {
-      if (enabled) {
-        processUrlShortening(message.url, message.source || 'text_copy');
-      }
-    });
+  // Flow 1: Webpage copy event from content script
+  if (message.type === 'PAGE_COPY' || (message.type === 'URL_COPIED' && message.source !== 'clipboard')) {
+    processCommonUrlPipeline(message.url, 'page_copy');
     sendResponse({ received: true });
     return true;
   }
 
+  // Flow 2: Clipboard watcher from offscreen document
+  if (message.type === 'CLIPBOARD_CHANGED') {
+    processCommonUrlPipeline(message.url, 'clipboard');
+    sendResponse({ received: true });
+    return true;
+  }
+
+  // Manual input from Popup
   if (message.type === 'MANUAL_SHORTEN' && message.url) {
-    processUrlShortening(message.url, 'manual_popup').then(() => {
-      sendResponse({ completed: true });
+    processCommonUrlPipeline(message.url, 'manual_input').then((result) => {
+      sendResponse({ completed: Boolean(result), record: result });
     });
     return true;
   }
 });
+
+/**
+ * Lifecycle initialization.
+ */
+chrome.runtime.onInstalled.addListener(async () => {
+  setupContextMenus();
+  await setupOffscreenDocument();
+});
+
+chrome.runtime.onStartup.addListener(async () => {
+  setupContextMenus();
+  await setupOffscreenDocument();
+});
+
+// Run offscreen setup on worker wake-up
+setupOffscreenDocument();

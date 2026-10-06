@@ -37,6 +37,7 @@
     "contextMenus",
     "clipboardRead",
     "clipboardWrite",
+    "offscreen",
     "activeTab"
   ],
   "host_permissions": [

@@ -91,7 +91,7 @@ export async function clearBadge() {
 /**
  * Set action badge text and background color.
  */
-export async function setBadge(text, color = '#6366f1') {
+export async function setBadge(text, color = '#18181b') {
   try {
     await chrome.action.setBadgeText({ text: String(text) });
     await chrome.action.setBadgeBackgroundColor({ color });

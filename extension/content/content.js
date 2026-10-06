@@ -1,197 +1,98 @@
 /**
- * Resilient Content Script for Shawty URL Shortener Extension.
+ * Shawty Content Script (Flow 1: Webpage Copy Event).
  *
- * Captures all URL copy actions across webpages:
- * 1. Standard selection copy (Ctrl+C, Cmd+C).
- * 2. Input / Textarea copy (activeElement selection).
- * 3. In-page "Copy Link" buttons (intercepting navigator.clipboard.writeText).
- * 4. Browser right-click -> native "Copy link address" detection.
+ * Responsibilities:
+ * 1. Listen for standard `copy` events on webpages.
+ * 2. Extract copied/selected text from window selection or active input/textarea.
+ * 3. Send detected text candidate to the background service worker.
+ * 4. Do not handle API calls directly (delegated to background service worker).
+ * 5. Do not attempt to monitor browser address-bar copy or DevTools.
  */
 
 (function () {
   'use strict';
 
-  // Prevent multiple injections
-  if (window.__shawty_content_script_injected__) return;
-  window.__shawty_content_script_injected__ = true;
+  // Prevent duplicate event listeners if injected multiple times
+  if (window.__shawty_content_script_active__) return;
+  window.__shawty_content_script_active__ = true;
 
-  const MIN_URL_LENGTH = 35;
-  let lastDispatchedUrl = '';
-  let lastDispatchedTime = 0;
-  const DEDUPE_MS = 2500;
-
-  // Track right-clicked link for native "Copy link address" correlation
-  let lastRightClickedHref = '';
-  let lastRightClickTime = 0;
+  const MIN_CANDIDATE_LENGTH = 35;
+  let lastSentText = '';
+  let lastSentTime = 0;
+  const DEBOUNCE_MS = 2000;
 
   /**
-   * Deterministic local validation to avoid sending non-URLs to background.
+   * Fast sanity check to filter out obvious non-URL selections before IPC messaging.
    */
-  function validateCandidate(raw) {
-    if (!raw || typeof raw !== 'string') return { isValid: false };
-
-    // Strip wrapping quotes or brackets (e.g. <https://...>, "https://...")
-    let trimmed = raw.trim().replace(/^["'<(\[]+|[>"')\]]+$/g, '');
-
-    // 1. Minimum length constraint
-    if (trimmed.length < MIN_URL_LENGTH) return { isValid: false };
-
-    // 2. Reject internal whitespace
-    if (/\s/.test(trimmed)) return { isValid: false };
-
-    // 3. Normalize scheme if missing
-    let candidate = trimmed;
-    if (!/^https?:\/\//i.test(trimmed)) {
-      if (/^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z]{2,})+(\/|$)/.test(trimmed)) {
-        candidate = `https://${trimmed}`;
-      } else {
-        return { isValid: false };
-      }
-    }
-
-    // 4. Parse with URL constructor
-    try {
-      const parsed = new URL(candidate);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return { isValid: false };
-
-      const hostname = parsed.hostname.toLowerCase();
-      if (!hostname) return { isValid: false };
-
-      const isIpv4 = /^(\d{1,3}\.){3}\d{1,3}$/.test(hostname);
-      const isIpv6 = hostname.startsWith('[') && hostname.endsWith(']');
-      const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
-
-      if (!isIpv4 && !isIpv6 && !isLocalhost) {
-        if (!hostname.includes('.')) return { isValid: false };
-      }
-
-      return { isValid: true, normalizedUrl: parsed.href };
-    } catch {
-      return { isValid: false };
-    }
+  function isCandidateLikelyUrl(text) {
+    if (!text || typeof text !== 'string') return false;
+    const trimmed = text.trim();
+    if (trimmed.length < MIN_CANDIDATE_LENGTH) return false;
+    if (/\s/.test(trimmed)) return false; // URLs cannot contain whitespace
+    return true;
   }
 
   /**
-   * Send valid URL to background service worker with debouncing.
+   * Dispatches detected text to the central service worker pipeline.
    */
-  function dispatchToBackground(url, source = 'copy_event') {
+  function sendCandidateToBackground(text) {
+    const trimmed = (text || '').trim();
+    if (!isCandidateLikelyUrl(trimmed)) return;
+
     const now = Date.now();
-    if (url === lastDispatchedUrl && now - lastDispatchedTime < DEDUPE_MS) {
+    if (trimmed === lastSentText && now - lastSentTime < DEBOUNCE_MS) {
       return;
     }
-
-    lastDispatchedUrl = url;
-    lastDispatchedTime = now;
+    lastSentText = trimmed;
+    lastSentTime = now;
 
     try {
       chrome.runtime.sendMessage({
-        type: 'URL_COPIED',
-        url,
-        source,
+        type: 'PAGE_COPY',
+        url: trimmed,
+        source: 'page_copy',
       });
-      console.debug('[Shawty] Sent URL to background:', url, `(source: ${source})`);
+      console.debug('[Shawty] Sent copy candidate to service worker');
     } catch (err) {
-      console.debug('[Shawty] Background message error:', err.message);
+      console.debug('[Shawty] Failed to send message to service worker:', err.message);
     }
   }
 
   /**
-   * Evaluate candidate text.
-   */
-  function handleCandidate(text, source) {
-    if (!text) return;
-    const { isValid, normalizedUrl } = validateCandidate(text);
-    if (isValid && normalizedUrl) {
-      dispatchToBackground(normalizedUrl, source);
-    }
-  }
-
-  /**
-   * 1. Standard DOM Copy Event Listener
+   * Listen for user copy events in the webpage.
    */
   document.addEventListener(
     'copy',
-    (event) => {
+    () => {
       let text = '';
 
-      // Try window selection
+      // 1. Check window selection
       const selection = window.getSelection();
       if (selection && selection.toString()) {
         text = selection.toString();
       }
 
-      // Check input/textarea if window selection was empty
+      // 2. Check active input / textarea if window selection was empty
       if (!text && document.activeElement) {
         const el = document.activeElement;
         if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
           try {
             text = el.value.substring(el.selectionStart, el.selectionEnd);
           } catch {
-            // Ignore input type restriction
+            // Some input types (e.g. email/number) do not support selectionStart
           }
         }
       }
 
       if (text) {
-        handleCandidate(text, 'dom_copy_selection');
-      }
-
-      // Asynchronously inspect actual clipboard payload in case page modified it
-      if (navigator.clipboard && navigator.clipboard.readText) {
-        setTimeout(async () => {
-          try {
-            const clipText = await navigator.clipboard.readText();
-            handleCandidate(clipText, 'clipboard_read');
-          } catch {
-            // Silently ignore clipboard permission errors
-          }
-        }, 80);
+        sendCandidateToBackground(text);
       }
     },
     true
   );
 
   /**
-   * 2. Track right-clicks on links (for native "Copy link address" detection)
-   */
-  document.addEventListener(
-    'contextmenu',
-    (event) => {
-      const anchor = event.target && event.target.closest ? event.target.closest('a') : null;
-      if (anchor && anchor.href) {
-        lastRightClickedHref = anchor.href;
-        lastRightClickTime = Date.now();
-      }
-    },
-    true
-  );
-
-  /**
-   * 3. Detect when window regains focus after context menu "Copy link address"
-   */
-  async function checkClipboardAfterContextMenu() {
-    if (!lastRightClickedHref || Date.now() - lastRightClickTime > 4000) return;
-
-    if (navigator.clipboard && navigator.clipboard.readText) {
-      try {
-        const clipText = (await navigator.clipboard.readText()) || '';
-        // If clipboard now matches the right-clicked link
-        if (clipText.trim() === lastRightClickedHref.trim() || clipText.includes(lastRightClickedHref.trim())) {
-          handleCandidate(lastRightClickedHref, 'native_copy_link_address');
-          lastRightClickedHref = '';
-        }
-      } catch {
-        // Silently catch clipboard read
-      }
-    }
-  }
-
-  window.addEventListener('focus', checkClipboardAfterContextMenu, true);
-  document.addEventListener('pointerdown', checkClipboardAfterContextMenu, true);
-
-  /**
-   * 4. Intercept webpage buttons calling navigator.clipboard.writeText
-   * Inject small bridge to catch dynamic copy actions (e.g. "Copy Link" buttons)
+   * Catch in-page "Copy Link" buttons that write directly via navigator.clipboard.writeText.
    */
   try {
     const bridgeScript = document.createElement('script');
@@ -212,7 +113,7 @@
 
     window.addEventListener('__shawty_clipboard_write__', (e) => {
       if (e.detail && typeof e.detail === 'string') {
-        handleCandidate(e.detail, 'page_write_text');
+        sendCandidateToBackground(e.detail);
       }
     });
   } catch {
