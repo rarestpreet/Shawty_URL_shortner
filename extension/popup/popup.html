@@ -59,10 +59,13 @@
     <!-- Latest Shortened Card -->
     <section id="latest-card" class="card latest-card hidden">
       <div class="card-header">
-        <span class="badge-accent">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-          Latest Shortened
-        </span>
+        <div class="card-header-left">
+          <span class="badge-accent">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            URL Shortened
+          </span>
+          <span id="latest-source-badge" class="source-badge">Page Copy</span>
+        </div>
         <span id="latest-time" class="timestamp">Just now</span>
       </div>
 
@@ -79,7 +82,7 @@
 
       <div class="url-meta">
         <div class="meta-field">
-          <span class="meta-label">Original:</span>
+          <span class="meta-label">Detected URL:</span>
           <span id="latest-original-url" class="meta-value truncate" title=""></span>
         </div>
         <div class="meta-field">

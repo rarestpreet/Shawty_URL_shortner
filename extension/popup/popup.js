@@ -1,5 +1,16 @@
 /**
  * Popup Logic for Shawty URL Shortener Extension.
+ *
+ * Provides:
+ * - Current detection/shortening status.
+ * - Clear indication of URL intake source:
+ *     - Page Copy
+ *     - Clipboard
+ *     - Manual input
+ *     - Context menu
+ * - Explicit user "Copy" action (never overwrites clipboard automatically).
+ * - History list with source tags.
+ * - Manual URL shortening input.
  */
 
 import {
@@ -13,11 +24,11 @@ import {
   clearBadge,
   saveShortenedUrl,
 } from '../utils/storage.js';
-import { shortenUrl, pingBackend } from '../services/api.js';
-import { validateUrl } from '../utils/url-validator.js';
+import { shortenUrl, pingBackend } from '../services/shortening-api.js';
+import { validateUrl } from '../services/url-validator.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // Elements
+  // Header & Status Elements
   const backendBadge = document.getElementById('backend-status-badge');
   const backendText = document.getElementById('backend-status-text');
   const settingsToggleBtn = document.getElementById('settings-toggle-btn');
@@ -28,7 +39,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const saveBackendUrlBtn = document.getElementById('save-backend-url-btn');
   const clearHistoryBtn = document.getElementById('clear-history-btn');
 
+  // Latest Shortened Card Elements
   const latestCard = document.getElementById('latest-card');
+  const latestSourceBadge = document.getElementById('latest-source-badge');
   const latestShortLink = document.getElementById('latest-short-link');
   const copyLatestBtn = document.getElementById('copy-latest-btn');
   const copyLatestText = document.getElementById('copy-latest-text');
@@ -36,14 +49,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   const latestExpiry = document.getElementById('latest-expiry');
   const latestTime = document.getElementById('latest-time');
 
+  // Manual Shorten Form Elements
   const manualForm = document.getElementById('manual-form');
   const manualUrlInput = document.getElementById('manual-url-input');
   const manualShortenBtn = document.getElementById('manual-shorten-btn');
 
+  // History Elements
   const historyCount = document.getElementById('history-count');
   const historyEmpty = document.getElementById('history-empty');
   const historyList = document.getElementById('history-list');
 
+  // Toast
   const toast = document.getElementById('toast');
   const toastMessage = document.getElementById('toast-message');
 
@@ -51,6 +67,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Clear extension badge now that user has opened the popup
   clearBadge();
+
+  // Helper to format source attribution
+  function getSourceMeta(source) {
+    switch (source) {
+      case 'page_copy':
+        return { text: 'Page Copy', cssClass: 'source-page-copy' };
+      case 'clipboard':
+        return { text: 'Clipboard', cssClass: 'source-clipboard' };
+      case 'manual_input':
+        return { text: 'Manual Input', cssClass: 'source-manual' };
+      case 'context_menu':
+        return { text: 'Context Menu', cssClass: 'source-context' };
+      default:
+        return { text: 'Detected', cssClass: 'source-page-copy' };
+    }
+  }
 
   // Toast Helper
   function showToast(message, isError = false) {
@@ -61,7 +93,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, 2400);
   }
 
-  // Copy Helper
+  // Copy Helper (explicit user action)
   async function copyToClipboard(text, btnElement = null, textElement = null) {
     try {
       await navigator.clipboard.writeText(text);
@@ -88,7 +120,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Format Relative Timestamp
   function formatRelativeTime(isoString) {
-    if (!isoString) return 'Recently';
+    if (!isoString) return 'Just now';
     const diffMs = Date.now() - new Date(isoString).getTime();
     const diffSec = Math.floor(diffMs / 1000);
     if (diffSec < 60) return 'Just now';
@@ -113,6 +145,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     latestOriginalUrl.title = record.originalUrl;
     latestExpiry.textContent = formatExpiry(record.expiresAt);
     latestTime.textContent = formatRelativeTime(record.createdAt);
+
+    // Update source badge
+    const sourceMeta = getSourceMeta(record.source);
+    if (latestSourceBadge) {
+      latestSourceBadge.textContent = sourceMeta.text;
+      latestSourceBadge.className = `source-badge ${sourceMeta.cssClass}`;
+    }
 
     latestCard.classList.remove('hidden');
   }
@@ -139,6 +178,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       const info = document.createElement('div');
       info.className = 'history-info';
 
+      const topRow = document.createElement('div');
+      topRow.className = 'history-top-row';
+
       const shortLink = document.createElement('a');
       shortLink.className = 'history-short';
       shortLink.href = item.shortUrl;
@@ -146,12 +188,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       shortLink.rel = 'noopener noreferrer';
       shortLink.textContent = item.shortUrl;
 
+      const sourceMeta = getSourceMeta(item.source);
+      const sourceBadge = document.createElement('span');
+      sourceBadge.className = `history-source-badge ${sourceMeta.cssClass}`;
+      sourceBadge.textContent = sourceMeta.text;
+
+      topRow.appendChild(shortLink);
+      topRow.appendChild(sourceBadge);
+
       const orig = document.createElement('span');
       orig.className = 'history-orig';
       orig.textContent = item.originalUrl;
       orig.title = item.originalUrl;
 
-      info.appendChild(shortLink);
+      info.appendChild(topRow);
       info.appendChild(orig);
 
       const copyBtn = document.createElement('button');
@@ -174,7 +224,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Load Data
+  // Load Data from Chrome Storage & Backend
   async function loadData() {
     const [latest, history, isOnline, autoEnabled, apiUrl] = await Promise.all([
       getLatestUrl(),
@@ -238,7 +288,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     showToast('History cleared');
   });
 
-  // Manual Shorten Submission
+  // Manual Shorten Submission (Flow: Manual input)
   manualForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const candidate = manualUrlInput.value.trim();
@@ -254,12 +304,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
       const result = await shortenUrl(validation.normalizedUrl);
-      await saveShortenedUrl(result);
+      const record = {
+        ...result,
+        source: 'manual_input',
+      };
+      await saveShortenedUrl(record);
 
       manualUrlInput.value = '';
       showToast('🎉 Link shortened successfully!');
 
-      renderLatest(result);
+      renderLatest(record);
       const history = await getUrlHistory();
       renderHistory(history);
     } catch (err) {

@@ -1,18 +1,27 @@
-/* Shawty Extension Popup Styling */
+/* ==========================================================================
+   Shawty Extension - Monochrome Minimalist Popup Styling
+   Pure Black & White with subtle architectural precision
+   ========================================================================== */
+
 :root {
-  --bg-main: #090d16;
-  --bg-card: rgba(18, 24, 38, 0.85);
-  --bg-card-hover: rgba(26, 35, 54, 0.95);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-focus: rgba(99, 102, 241, 0.5);
+  --bg-main: #000000;
+  --bg-card: rgba(12, 12, 15, 0.96);
+  --bg-card-hover: rgba(22, 22, 26, 0.98);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-medium: rgba(255, 255, 255, 0.2);
+  --border-focus: #ffffff;
 
-  --text-main: #f1f5f9;
-  --text-muted: #94a3b8;
-  --text-dim: #64748b;
+  --text-main: #ffffff;
+  --text-muted: #a1a1aa;
+  --text-dim: #71717a;
+  --text-inverse: #000000;
 
-  --accent-primary: #6366f1;
-  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-  --accent-success: #10b981;
+  --accent-primary: #ffffff;
+  --accent-secondary: #e4e4e7;
+  --accent-gradient: linear-gradient(180deg, #ffffff 0%, #a1a1aa 100%);
+  --accent-glow: rgba(255, 255, 255, 0.15);
+
+  --accent-success: #ffffff;
   --accent-danger: #ef4444;
   --accent-warning: #f59e0b;
 
@@ -50,6 +59,9 @@ body::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.15);
   border-radius: 4px;
 }
+body::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
 
 .popup-container {
   padding: 14px;
@@ -76,7 +88,7 @@ body::-webkit-scrollbar-thumb {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.15);
   object-fit: cover;
 }
 
@@ -119,13 +131,13 @@ body::-webkit-scrollbar-thumb {
 }
 
 .status-badge.online {
-  background: rgba(16, 185, 129, 0.12);
-  border-color: rgba(16, 185, 129, 0.25);
-  color: #34d399;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
 }
 .status-badge.online .status-dot {
-  background: #10b981;
-  box-shadow: 0 0 6px #10b981;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
 }
 
 .status-badge.offline {
@@ -151,9 +163,9 @@ body::-webkit-scrollbar-thumb {
   transition: all 0.2s ease;
 }
 .icon-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.12);
   color: #fff;
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.25);
 }
 
 /* Cards */
@@ -162,14 +174,14 @@ body::-webkit-scrollbar-thumb {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 12px;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px);
 }
 
 /* Latest Shortened Card */
 .latest-card {
-  background: linear-gradient(180deg, rgba(30, 41, 69, 0.85) 0%, rgba(18, 24, 38, 0.85) 100%);
-  border-color: rgba(99, 102, 241, 0.3);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(180deg, #121216 0%, #08080a 100%);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
 }
 
 .card-header {
@@ -177,6 +189,49 @@ body::-webkit-scrollbar-thumb {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
+}
+
+.card-header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+}
+
+.source-badge.source-page-copy {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f5;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.source-badge.source-clipboard {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.source-badge.source-manual {
+  background: rgba(255, 255, 255, 0.05);
+  color: #d4d4d8;
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.source-badge.source-context {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e4e4e7;
+  border-color: rgba(255, 255, 255, 0.25);
 }
 
 .badge-accent {
@@ -187,8 +242,9 @@ body::-webkit-scrollbar-thumb {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #818cf8;
-  background: rgba(99, 102, 241, 0.15);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   padding: 2px 7px;
   border-radius: 12px;
 }
@@ -203,8 +259,8 @@ body::-webkit-scrollbar-thumb {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--radius-sm);
   padding: 6px 8px;
   margin-bottom: 8px;
@@ -214,7 +270,7 @@ body::-webkit-scrollbar-thumb {
   font-family: monospace;
   font-size: 13px;
   font-weight: 600;
-  color: #38bdf8;
+  color: #ffffff;
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -224,23 +280,26 @@ body::-webkit-scrollbar-thumb {
   text-decoration: underline;
 }
 
+/* Stark White Copy Button */
 .btn-copy {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: var(--accent-gradient);
-  border: none;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #ffffff;
   border-radius: 4px;
   padding: 4px 8px;
-  color: #fff;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: opacity 0.2s, transform 0.1s;
+  transition: opacity 0.15s, transform 0.1s, background 0.15s;
   flex-shrink: 0;
 }
 .btn-copy:hover {
-  opacity: 0.9;
+  background: #e4e4e7;
+  border-color: #e4e4e7;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
 }
 .btn-copy:active {
   transform: scale(0.96);
@@ -277,12 +336,13 @@ body::-webkit-scrollbar-thumb {
 }
 
 .badge-pill {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e4e4e7;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 1px 6px;
   border-radius: 10px;
   font-size: 10px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Manual Shorten Form */
@@ -293,36 +353,40 @@ body::-webkit-scrollbar-thumb {
 
 .manual-input {
   flex: 1;
-  background: rgba(0, 0, 0, 0.3);
+  background: #000000;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: 7px 10px;
   font-size: 12px;
   color: #fff;
   outline: none;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 .manual-input:focus {
-  border-color: var(--accent-primary);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.15);
 }
 
 .btn-primary {
-  background: var(--accent-gradient);
-  color: #fff;
-  border: none;
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #ffffff;
   border-radius: var(--radius-sm);
-  padding: 0 12px;
+  padding: 0 14px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: opacity 0.2s;
+  transition: all 0.15s ease;
 }
 .btn-primary:hover {
-  opacity: 0.9;
+  background: #e4e4e7;
+  border-color: #e4e4e7;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
 }
 .btn-primary:disabled {
-  opacity: 0.5;
+  opacity: 0.4;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 /* History Card */
@@ -340,10 +404,10 @@ body::-webkit-scrollbar-thumb {
 }
 
 .section-title-row h2 {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.06em;
   color: var(--text-dim);
 }
 
@@ -389,13 +453,14 @@ body::-webkit-scrollbar-thumb {
   align-items: center;
   justify-content: space-between;
   padding: 6px 8px;
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(0, 0, 0, 0.4);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 }
 .history-item:hover {
   background: var(--bg-card-hover);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .history-info {
@@ -405,15 +470,50 @@ body::-webkit-scrollbar-thumb {
   max-width: 230px;
 }
 
+.history-top-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .history-short {
   font-family: monospace;
   font-size: 12px;
   font-weight: 600;
-  color: #60a5fa;
+  color: #ffffff;
   text-decoration: none;
 }
 .history-short:hover {
   text-decoration: underline;
+}
+
+.history-source-badge {
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.history-source-badge.source-page-copy {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.history-source-badge.source-clipboard {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.history-source-badge.source-manual {
+  background: rgba(255, 255, 255, 0.05);
+  color: #d4d4d8;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.history-source-badge.source-context {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e4e4e7;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .history-orig {
@@ -437,9 +537,9 @@ body::-webkit-scrollbar-thumb {
   transition: all 0.15s;
 }
 .btn-icon-copy:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.15);
   color: #fff;
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
 /* Settings Drawer */
@@ -448,12 +548,12 @@ body::-webkit-scrollbar-thumb {
   top: 14px;
   left: 14px;
   right: 14px;
-  background: #111827;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #09090b;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: var(--radius-md);
   padding: 14px;
   z-index: 100;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -467,6 +567,7 @@ body::-webkit-scrollbar-thumb {
 .settings-header h3 {
   font-size: 13px;
   font-weight: 700;
+  color: #fff;
 }
 .close-btn {
   background: transparent;
@@ -487,6 +588,8 @@ body::-webkit-scrollbar-thumb {
   font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .input-with-button {
@@ -495,7 +598,7 @@ body::-webkit-scrollbar-thumb {
 }
 .input-with-button input {
   flex: 1;
-  background: rgba(0, 0, 0, 0.3);
+  background: #000000;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: 6px 8px;
@@ -504,14 +607,18 @@ body::-webkit-scrollbar-thumb {
   outline: none;
 }
 .btn-sm {
-  background: var(--accent-primary);
-  border: none;
+  background: #ffffff;
+  border: 1px solid #ffffff;
   border-radius: var(--radius-sm);
-  color: #fff;
+  color: #000000;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 0 10px;
   cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn-sm:hover {
+  background: #e4e4e7;
 }
 
 .toggle-label {
@@ -528,7 +635,8 @@ body::-webkit-scrollbar-thumb {
 .toggle-switch {
   width: 32px;
   height: 18px;
-  background: #374151;
+  background: #27272a;
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 10px;
   position: relative;
   transition: background 0.2s;
@@ -536,19 +644,20 @@ body::-webkit-scrollbar-thumb {
 .toggle-switch::after {
   content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 1px;
+  left: 1px;
   width: 14px;
   height: 14px;
-  background: #fff;
+  background: #71717a;
   border-radius: 50%;
-  transition: transform 0.2s;
+  transition: transform 0.2s, background 0.2s;
 }
 .toggle-label input:checked + .toggle-switch {
-  background: var(--accent-primary);
+  background: #ffffff;
 }
 .toggle-label input:checked + .toggle-switch::after {
   transform: translateX(14px);
+  background: #000000;
 }
 
 .btn-danger-ghost {
@@ -572,13 +681,14 @@ body::-webkit-scrollbar-thumb {
   bottom: 12px;
   left: 50%;
   transform: translateX(-50%) translateY(50px);
-  background: #10b981;
+  background: #18181b;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   color: #fff;
   font-size: 11px;
   font-weight: 600;
   padding: 6px 14px;
   border-radius: 20px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.8);
   opacity: 0;
   pointer-events: none;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -589,7 +699,8 @@ body::-webkit-scrollbar-thumb {
   opacity: 1;
 }
 .toast.error {
-  background: #ef4444;
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #f87171;
 }
 
 .hidden {
