@@ -52,25 +52,27 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch('/api/health');
       const data = await res.json();
       if (data.status === 'UP') {
-        serviceDot.classList.add('online');
-        serviceStatusText.textContent = 'Service: Online';
+        if (serviceDot) serviceDot.classList.add('online');
+        if (serviceStatusText) serviceStatusText.textContent = 'Service: Online';
       } else {
-        serviceDot.classList.remove('online');
-        serviceStatusText.textContent = 'Service: Degraded';
+        if (serviceDot) serviceDot.classList.remove('online');
+        if (serviceStatusText) serviceStatusText.textContent = 'Service: Degraded';
       }
 
-      if (data.cache && data.cache.status === 'ACTIVE') {
-        cacheDot.classList.add('online');
-        cacheStatusText.textContent = `Cache: Active (${data.cache.activeCacheEntries || 0} cached)`;
-      } else {
-        cacheDot.classList.remove('online');
-        cacheStatusText.textContent = 'Cache: Idle';
+      if (cacheDot && cacheStatusText) {
+        if (data.cache && data.cache.status === 'ACTIVE') {
+          cacheDot.classList.add('online');
+          cacheStatusText.textContent = `Cache: Active (${data.cache.activeCacheEntries || 0} cached)`;
+        } else {
+          cacheDot.classList.remove('online');
+          cacheStatusText.textContent = 'Cache: Idle';
+        }
       }
     } catch {
-      serviceDot.classList.remove('online');
-      serviceStatusText.textContent = 'Service: Offline';
-      cacheDot.classList.remove('online');
-      cacheStatusText.textContent = 'Cache: Offline';
+      if (serviceDot) serviceDot.classList.remove('online');
+      if (serviceStatusText) serviceStatusText.textContent = 'Service: Offline';
+      if (cacheDot) cacheDot.classList.remove('online');
+      if (cacheStatusText) cacheStatusText.textContent = 'Cache: Offline';
     }
   }
 
@@ -187,7 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <tr>
           <td><a href="/${item.code}" target="_blank" class="table-short-code">/${item.code}</a></td>
           <td class="table-orig-url" title="${item.originalUrl}">${item.originalUrl}</td>
-          <td><span class="badge-clicks">${item.clicks || 0}</span></td>
+          <td><span class="badge-clicks ${item.clicks > 0 ? 'has-clicks' : ''}">${item.clicks || 0}</span></td>
           <td style="color: var(--text-subtle); font-size: 0.8rem;">${new Date(item.createdAt).toLocaleDateString()}</td>
           <td>
             <button class="btn-icon copy-row-btn" data-url="${item.shortUrl || window.location.origin + '/' + item.code}">
@@ -250,14 +252,14 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error(body.error || 'Short code not found');
       }
 
-      const item = body.data;
+      const hasClicks = (item.clicks || 0) > 0;
       lookupResult.style.display = 'block';
       lookupResult.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap;">
           <div>
-            <h4 style="font-size: 1.1rem; margin-bottom: 0.5rem; color: #818cf8;">/${item.code}</h4>
+            <h4 style="font-size: 1.15rem; margin-bottom: 0.5rem; color: #ffffff; font-family: var(--font-mono);">/${item.code}</h4>
             <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.4rem; word-break: break-all;">
-              <strong>Target:</strong> <a href="${item.originalUrl}" target="_blank" style="color: #60a5fa;">${item.originalUrl}</a>
+              <strong>Target:</strong> <a href="${item.originalUrl}" target="_blank" style="color: #ffffff; text-decoration: underline;">${item.originalUrl}</a>
             </p>
             <p style="font-size: 0.85rem; color: var(--text-subtle); margin-bottom: 0.25rem;">
               <strong>Created:</strong> ${new Date(item.createdAt).toLocaleString()}
@@ -269,9 +271,11 @@ document.addEventListener('DOMContentLoaded', () => {
               <strong>Expires:</strong> ${item.expiresAt ? new Date(item.expiresAt).toLocaleString() : 'Never'}
             </p>
           </div>
-          <div style="text-align: center;">
-            <div style="font-size: 2.2rem; font-weight: 800; color: #10b981; font-family: var(--font-mono);">${item.clicks || 0}</div>
-            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-subtle); letter-spacing: 0.05em;">Total Clicks</div>
+          <div style="text-align: center; min-width: 100px;">
+            <div class="stat-click-pill ${hasClicks ? 'has-clicks' : ''}">
+              ${item.clicks || 0}
+            </div>
+            <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--text-subtle); letter-spacing: 0.05em; margin-top: 0.35rem;">Total Clicks</div>
           </div>
         </div>
       `;

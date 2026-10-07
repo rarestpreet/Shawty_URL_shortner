@@ -56,8 +56,54 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // History Elements
   const historyCount = document.getElementById('history-count');
+  const tabHistoryBadge = document.getElementById('tab-history-badge');
   const historyEmpty = document.getElementById('history-empty');
   const historyList = document.getElementById('history-list');
+
+  // Carousel & Segmented Tabs (2-Part Swipeable UI)
+  const tabShortenBtn = document.getElementById('tab-shorten-btn');
+  const tabHistoryBtn = document.getElementById('tab-history-btn');
+  const carouselTrack = document.getElementById('carousel-track');
+  const carouselViewport = document.getElementById('carousel-viewport');
+  let activePage = 0;
+
+  function setPage(pageIndex) {
+    activePage = pageIndex;
+    if (pageIndex === 0) {
+      carouselTrack.style.transform = 'translateX(0%)';
+      tabShortenBtn.classList.add('active');
+      tabShortenBtn.setAttribute('aria-selected', 'true');
+      tabHistoryBtn.classList.remove('active');
+      tabHistoryBtn.setAttribute('aria-selected', 'false');
+    } else {
+      carouselTrack.style.transform = 'translateX(-50%)';
+      tabHistoryBtn.classList.add('active');
+      tabHistoryBtn.setAttribute('aria-selected', 'true');
+      tabShortenBtn.classList.remove('active');
+      tabShortenBtn.setAttribute('aria-selected', 'false');
+    }
+  }
+
+  if (tabShortenBtn) tabShortenBtn.addEventListener('click', () => setPage(0));
+  if (tabHistoryBtn) tabHistoryBtn.addEventListener('click', () => setPage(1));
+
+  // Touch & Swipe gesture handling
+  if (carouselViewport) {
+    let touchStartX = 0;
+    carouselViewport.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    carouselViewport.addEventListener('touchend', (e) => {
+      const touchEndX = e.changedTouches[0].screenX;
+      const diff = touchEndX - touchStartX;
+      if (diff < -45 && activePage === 0) {
+        setPage(1); // Swipe left -> Recent Links
+      } else if (diff > 45 && activePage === 1) {
+        setPage(0); // Swipe right -> Shorten Link
+      }
+    }, { passive: true });
+  }
 
   // Toast
   const toast = document.getElementById('toast');
@@ -158,7 +204,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Render History List
   function renderHistory(items) {
-    historyCount.textContent = items.length;
+    if (historyCount) historyCount.textContent = items.length;
+    if (tabHistoryBadge) tabHistoryBadge.textContent = items.length;
 
     if (!items || items.length === 0) {
       historyEmpty.classList.remove('hidden');
@@ -314,6 +361,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       showToast('🎉 Link shortened successfully!');
 
       renderLatest(record);
+      setPage(0);
       const history = await getUrlHistory();
       renderHistory(history);
     } catch (err) {

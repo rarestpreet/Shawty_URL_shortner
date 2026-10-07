@@ -28,15 +28,21 @@
       </div>
 
       <div class="nav-right">
+        <!-- Live Service Status in Header -->
+        <span class="badge nav-service-badge" id="service-status">
+          <span class="badge-dot" id="service-dot"></span>
+          <span id="service-status-text">Service: Checking...</span>
+        </span>
+
         <!-- Social: GitHub -->
-        <a href="https://github.com/" target="_blank" rel="noopener noreferrer" class="social-nav-btn" title="GitHub Profile / Repository" aria-label="GitHub">
+        <a href="https://github.com/rarestpreet" target="_blank" rel="noopener noreferrer" class="social-nav-btn" title="GitHub Profile - rarestpreet" aria-label="GitHub">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
           </svg>
         </a>
 
         <!-- Social: LinkedIn -->
-        <a href="https://linkedin.com/" target="_blank" rel="noopener noreferrer" class="social-nav-btn" title="LinkedIn Profile" aria-label="LinkedIn">
+        <a href="https://www.linkedin.com/in/arpit-goswami03/" target="_blank" rel="noopener noreferrer" class="social-nav-btn" title="LinkedIn Profile - Arpit Goswami" aria-label="LinkedIn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
             <rect x="2" y="9" width="4" height="12"></rect>
@@ -44,39 +50,31 @@
           </svg>
         </a>
 
-        <!-- Download Extension CTA -->
-        <a href="#extension-section" id="header-download-ext-btn" class="btn-ext-header" title="Download Shawty Chrome Extension">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <circle cx="12" cy="12" r="4"></circle>
-            <line x1="21.17" y1="8" x2="12" y2="8"></line>
-            <line x1="3.95" y1="6.06" x2="8.54" y2="14"></line>
-            <line x1="10.88" y1="21.94" x2="15.46" y2="14"></line>
-          </svg>
-          <span>Get Extension</span>
-          <span class="ext-badge-pill">Chrome</span>
-        </a>
+        <!-- Download Extension CTA with Hover Description Tooltip -->
+        <div class="ext-btn-wrapper">
+          <a href="#extension-section" id="header-download-ext-btn" class="btn-ext-header" aria-label="Download Shawty Chrome Extension">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <circle cx="12" cy="12" r="4"></circle>
+              <line x1="21.17" y1="8" x2="12" y2="8"></line>
+              <line x1="3.95" y1="6.06" x2="8.54" y2="14"></line>
+              <line x1="10.88" y1="21.94" x2="15.46" y2="14"></line>
+            </svg>
+            <span>Get Extension</span>
+            <span class="ext-badge-pill">Chrome</span>
+          </a>
+          <div class="ext-tooltip">
+            <div class="ext-tooltip-title">Shawty for Chrome</div>
+            <p class="ext-tooltip-desc">Auto-detects and shortens long URLs directly from copy events and clipboard without switching tabs.</p>
+          </div>
+        </div>
       </div>
     </div>
   </header>
 
   <div class="container">
-    <!-- Hero Header -->
+    <!-- Hero Header (Clean Minimalist without Body Logo or Stale Cache Badge) -->
     <section class="hero-section">
-      <div class="header-badges">
-        <span class="badge" id="service-status">
-          <span class="badge-dot" id="service-dot"></span>
-          <span id="service-status-text">Checking Service...</span>
-        </span>
-        <span class="badge" id="cache-status">
-          <span class="badge-dot online" id="cache-dot"></span>
-          <span id="cache-status-text">Cache: In-Memory Engine</span>
-        </span>
-      </div>
-
-      <div class="brand-logo-hero-container">
-        <img src="/shawty_logo.png?v=3" alt="Shawty Logo" class="brand-logo-hero">
-      </div>
       <h1 class="hero-title">Shawty. <span class="gradient-text">Expand Reach.</span></h1>
       <p class="hero-subtitle">High-throughput URL shortener with in-memory caching, automated copy detection, and smart rolling expiration.</p>
     </section>
@@ -131,37 +129,6 @@
           </div>
           <h3>QR Code & Live Analytics</h3>
           <p>Generate downloadable high-res QR codes on demand and inspect real-time click counts, creation timestamps, and target destinations via the lookup console.</p>
-        </div>
-      </div>
-
-      <!-- Extension Callout Banner -->
-      <div id="extension-section" class="extension-spotlight-card">
-        <div class="extension-spotlight-content">
-          <div class="extension-badge-tag">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <circle cx="12" cy="12" r="4"></circle>
-            </svg>
-            <span>Shawty Browser Extension • Manifest V3</span>
-          </div>
-          <h3 class="extension-spotlight-title">Never Paste a Link Manually Again</h3>
-          <p class="extension-spotlight-desc">
-            Copy any long URL on any website. Shawty automatically detects it, verifies validity, deduplicates, and provides a ready-to-copy short link via desktop notification and popup badge. No clipboard hijacking — you explicitly choose when to copy.
-          </p>
-          <div class="extension-spotlight-actions">
-            <a href="#extension-section" class="btn-primary btn-ext-cta">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-              <span>Download Extension</span>
-              <span class="badge-mini">Coming to Web Store</span>
-            </a>
-            <span class="extension-local-note">
-              Developer Mode: Load unpacked from <code>extension/</code> folder in this repository.
-            </span>
-          </div>
         </div>
       </div>
     </section>
@@ -305,6 +272,34 @@
         </div>
       </section>
     </main>
+
+    <!-- Companion Extension Spotlight (Positioned at bottom above footer) -->
+    <section id="extension-section" class="extension-spotlight-card">
+      <div class="extension-spotlight-content">
+        <div class="extension-badge-tag">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="12" r="4"></circle>
+          </svg>
+          <span>Shawty Browser Extension • Manifest V3</span>
+        </div>
+        <h3 class="extension-spotlight-title">Never Paste a Link Manually Again</h3>
+        <p class="extension-spotlight-desc">
+          Copy any long URL on any website. Shawty automatically detects it, verifies validity, deduplicates, and provides a ready-to-copy short link via desktop notification and popup badge. No clipboard hijacking — you explicitly choose when to copy.
+        </p>
+        <div class="extension-spotlight-actions">
+          <a href="#extension-section" class="btn-primary btn-ext-cta">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download Extension</span>
+            <span class="badge-mini">Coming to Web Store</span>
+          </a>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- Site Footer -->
@@ -321,19 +316,19 @@
 
         <div class="footer-links-group">
           <span class="footer-group-title">Navigation</span>
-          <a href="#features" class="footer-link">Features</a>
           <a href="#shorten-section" class="footer-link">Shorten URL</a>
           <a href="#analytics-section" class="footer-link">Analytics & Stats</a>
+          <a href="#features" class="footer-link">Features</a>
           <a href="#extension-section" class="footer-link">Chrome Extension</a>
         </div>
 
         <div class="footer-links-group">
           <span class="footer-group-title">Developer & Connect</span>
-          <a href="https://github.com/" target="_blank" rel="noopener noreferrer" class="footer-link footer-social-link">
+          <a href="https://github.com/rarestpreet" target="_blank" rel="noopener noreferrer" class="footer-link footer-social-link">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
             <span>GitHub</span>
           </a>
-          <a href="https://linkedin.com/" target="_blank" rel="noopener noreferrer" class="footer-link footer-social-link">
+          <a href="https://www.linkedin.com/in/arpit-goswami03/" target="_blank" rel="noopener noreferrer" class="footer-link footer-social-link">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
             <span>LinkedIn</span>
           </a>
