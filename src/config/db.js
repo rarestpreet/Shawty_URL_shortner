@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { config } from './env.js';
+import { logger } from '../utils/logger.js';
 
 let isConnected = false;
 
@@ -9,9 +10,9 @@ export async function connectDB() {
   try {
     const conn = await mongoose.connect(config.mongodbUri);
     isConnected = true;
-    console.log(`[MongoDB] Connected to database: ${conn.connection.host}`);
+    logger.info(`[MongoDB] Connected to database: ${conn.connection.host}`);
   } catch (err) {
-    console.error(`[MongoDB] Connection error: ${err.message}`);
+    logger.error(`[MongoDB] Connection error: ${logger.sanitizeText(err.message)}`);
   }
 }
 
@@ -21,12 +22,12 @@ mongoose.connection.on('connected', () => {
 
 mongoose.connection.on('error', (err) => {
   isConnected = false;
-  console.error(`[MongoDB] Runtime error: ${err.message}`);
+  logger.error(`[MongoDB] Runtime error: ${logger.sanitizeText(err.message)}`);
 });
 
 mongoose.connection.on('disconnected', () => {
   isConnected = false;
-  console.warn('[MongoDB] Disconnected');
+  logger.warn('[MongoDB] Disconnected');
 });
 
 export function isMongoReady() {

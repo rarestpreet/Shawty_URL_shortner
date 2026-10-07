@@ -8,12 +8,17 @@ import { fileURLToPath } from 'url';
 import healthRoutes from './routes/health.routes.js';
 import urlRoutes from './routes/url.routes.js';
 import redirectRoutes from './routes/redirect.routes.js';
-import { globalErrorHandler } from './middlewares/errorHandler.js';
+import { globalErrorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import { logger } from './utils/logger.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+
+// Production reverse proxy support (ALB, Nginx, Cloudflare)
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
 
 // Security middleware
 app.use(
@@ -37,9 +42,21 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// HTTP logging in development/production
+// HTTP logging
 if (process.env.NODE_ENV !== 'test') {
-  app.use(morgan('dev'));
+  if (process.env.NODE_ENV === 'production') {
+    // Production: sanitized combined format, skipping routine health checks to reduce log noise
+    app.use(
+      morgan('combined', {
+        skip: (req) => req.url === '/api/health' || req.url === '/favicon.ico',
+        stream: {
+          write: (message) => logger.info(message.trim()),
+        },
+      })
+    );
+  } else {
+    app.use(morgan('dev'));
+  }
 }
 
 // Serve static frontend assets
@@ -53,7 +70,8 @@ app.use('/api', urlRoutes);
 // Short URL redirection (e.g. /:code)
 app.use('/', redirectRoutes);
 
-// Global error handler
+// 404 & Global error handlers
+app.use(notFoundHandler);
 app.use(globalErrorHandler);
 
 export default app;

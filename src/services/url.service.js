@@ -194,9 +194,13 @@ export class UrlService {
     });
 
     return {
-      ...record,
-      clicks: record.clicks + livePendingClicks,
+      code: record.code,
+      originalUrl: record.originalUrl,
       shortUrl,
+      clicks: record.clicks + livePendingClicks,
+      createdAt: record.createdAt,
+      lastAccessedAt: record.lastAccessedAt,
+      expiresAt: record.expiresAt,
       qrCode,
     };
   }
@@ -206,11 +210,25 @@ export class UrlService {
    */
   static async getRecentUrls(limit = 10) {
     try {
-      // Query MongoDB for recently created links
-      return await Url.find({})
+      // Query MongoDB for recently created links, projecting only safe public fields
+      const records = await Url.find(
+        {},
+        {
+          _id: 0,
+          code: 1,
+          originalUrl: 1,
+          shortUrl: 1,
+          clicks: 1,
+          createdAt: 1,
+          lastAccessedAt: 1,
+          expiresAt: 1,
+        }
+      )
         .sort({ createdAt: -1 })
         .limit(limit)
         .lean();
+
+      return records;
     } catch {
       return [];
     }

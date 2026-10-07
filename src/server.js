@@ -2,6 +2,7 @@ import app from './app.js';
 import { config } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { urlCache } from './cache/urlCache.js';
+import { logger } from './utils/logger.js';
 
 // Connect to MongoDB
 await connectDB();
@@ -10,31 +11,31 @@ await connectDB();
 urlCache.startBackgroundWorker();
 
 const server = app.listen(config.port, () => {
-  console.log(`===============================================`);
-  console.log(`🚀 Shawty URL Shortener running on Express.js`);
-  console.log(`📡 URL: ${config.baseUrl}`);
-  console.log(`🩺 Health: ${config.baseUrl}/api/health`);
-  console.log(`⚙️  Environment: ${config.nodeEnv}`);
-  console.log(`🍃 MongoDB: ${config.mongodbUri}`);
-  console.log(`⚡ Cache: In-Memory Engine with Background Sync`);
-  console.log(`===============================================`);
+  logger.info('===============================================');
+  logger.info('🚀 Shawty URL Shortener running on Express.js');
+  logger.info(`📡 URL: ${config.baseUrl}`);
+  logger.info(`🩺 Health: ${config.baseUrl}/api/health`);
+  logger.info(`⚙️  Environment: ${config.nodeEnv}`);
+  logger.info(`🍃 MongoDB: ${logger.sanitizeUri(config.mongodbUri)}`);
+  logger.info('⚡ Cache: In-Memory Engine with Background Sync');
+  logger.info('===============================================');
 });
 
 // Graceful shutdown
 async function gracefulShutdown(signal) {
-  console.log(`\nReceived ${signal}. Shutting down gracefully...`);
+  logger.info(`\nReceived ${signal}. Shutting down gracefully...`);
   server.close(async () => {
-    console.log('HTTP server closed.');
+    logger.info('HTTP server closed.');
     await urlCache.stopBackgroundWorker();
-    console.log('Cache worker stopped and clicks flushed.');
+    logger.info('Cache worker stopped and clicks flushed.');
     await disconnectDB();
-    console.log('MongoDB connection closed.');
+    logger.info('MongoDB connection closed.');
     process.exit(0);
   });
 
   // Force shutdown if taking longer than 5 seconds
   setTimeout(() => {
-    console.error('Forcefully terminating process after timeout.');
+    logger.error('Forcefully terminating process after timeout.');
     process.exit(1);
   }, 5000);
 }

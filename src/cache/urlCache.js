@@ -1,4 +1,5 @@
 import { Url } from '../models/url.model.js';
+import { logger } from '../utils/logger.js';
 
 /**
  * In-Memory Cache Entry Structure:
@@ -104,7 +105,7 @@ class UrlCacheManager {
         );
         this.totalFlushedClicks += entry.clickCnt;
       } catch (err) {
-        console.error(`[UrlCache] Failed to flush clicks on evict for code ${code}:`, err.message);
+        logger.error(`[UrlCache] Failed to flush clicks on evict for code ${code}:`, err.message);
       }
     }
 
@@ -164,7 +165,7 @@ class UrlCacheManager {
         }
       }
     } catch (err) {
-      console.error('[UrlCache] Error during click count flush:', err.message);
+      logger.error('[UrlCache] Error during click count flush:', err.message);
     } finally {
       this.isFlushing = false;
     }
@@ -201,7 +202,7 @@ class UrlCacheManager {
             await this.evict(code);
           }
         } catch (err) {
-          console.error(`[UrlCache] Failed to refresh outdated code ${code}:`, err.message);
+          logger.error(`[UrlCache] Failed to refresh outdated code ${code}:`, err.message);
         }
       }
     }
@@ -223,7 +224,7 @@ class UrlCacheManager {
       this.workerInterval.unref();
     }
 
-    console.log(`[UrlCache] In-memory cache background worker started (Interval: ${this.WORKER_INTERVAL_MS}ms, TTL: ${this.CACHE_TTL_MS}ms)`);
+    logger.info(`[UrlCache] In-memory cache background worker started (Interval: ${this.WORKER_INTERVAL_MS}ms, TTL: ${this.CACHE_TTL_MS}ms)`);
   }
 
   /**
@@ -235,9 +236,9 @@ class UrlCacheManager {
       this.workerInterval = null;
     }
 
-    console.log('[UrlCache] Stopping worker and performing final click flush...');
+    logger.info('[UrlCache] Stopping worker and performing final click flush...');
     await this.flushPendingClicks();
-    console.log('[UrlCache] Final click flush complete.');
+    logger.info('[UrlCache] Final click flush complete.');
   }
 
   /**
