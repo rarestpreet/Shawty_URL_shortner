@@ -19,36 +19,23 @@
           <span class="brand-title">Shawty</span>
           <span class="nav-badge-pill">v1.0</span>
         </a>
-        <nav class="nav-links">
-          <a href="#features" class="nav-link">Features</a>
-          <a href="#shorten-section" class="nav-link">Shorten</a>
-          <a href="#analytics-section" class="nav-link">Analytics</a>
-          <a href="#extension-section" class="nav-link">Extension</a>
-        </nav>
       </div>
 
       <div class="nav-right">
-        <!-- Live Service Status in Header -->
-        <span class="badge nav-service-badge" id="service-status">
-          <span class="badge-dot" id="service-dot"></span>
-          <span id="service-status-text">Service: Checking...</span>
-        </span>
-
-        <!-- Social: GitHub -->
-        <a href="https://github.com/rarestpreet" target="_blank" rel="noopener noreferrer" class="social-nav-btn" title="GitHub Profile - rarestpreet" aria-label="GitHub">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
-          </svg>
-        </a>
-
-        <!-- Social: LinkedIn -->
-        <a href="https://www.linkedin.com/in/arpit-goswami03/" target="_blank" rel="noopener noreferrer" class="social-nav-btn" title="LinkedIn Profile - Arpit Goswami" aria-label="LinkedIn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
-            <rect x="2" y="9" width="4" height="12"></rect>
-            <circle cx="4" cy="4" r="2"></circle>
-          </svg>
-        </a>
+        <!-- User Account Status / Sign In Button -->
+        <div id="auth-header-container" class="auth-header-container">
+          <button type="button" id="btn-open-auth" class="btn-auth-header">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span>Sign In</span>
+          </button>
+          <div id="user-profile-badge" class="user-profile-badge hidden">
+            <span class="user-pill-name" id="header-username">@user</span>
+            <button type="button" id="btn-header-logout" class="btn-logout-header" title="Sign Out">Sign Out</button>
+          </div>
+        </div>
 
         <!-- Download Extension CTA with Hover Description Tooltip -->
         <div class="ext-btn-wrapper">
@@ -178,7 +165,6 @@
                 <option value="1">1 Hour</option>
                 <option value="24">24 Hours (1 Day)</option>
                 <option value="168">7 Days (1 Week)</option>
-                <option value="720">30 Days (1 Month)</option>
               </select>
             </div>
           </div>
@@ -315,14 +301,6 @@
         </div>
 
         <div class="footer-links-group">
-          <span class="footer-group-title">Navigation</span>
-          <a href="#shorten-section" class="footer-link">Shorten URL</a>
-          <a href="#analytics-section" class="footer-link">Analytics & Stats</a>
-          <a href="#features" class="footer-link">Features</a>
-          <a href="#extension-section" class="footer-link">Chrome Extension</a>
-        </div>
-
-        <div class="footer-links-group">
           <span class="footer-group-title">Developer & Connect</span>
           <a href="https://github.com/rarestpreet" target="_blank" rel="noopener noreferrer" class="footer-link footer-social-link">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
@@ -332,18 +310,11 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
             <span>LinkedIn</span>
           </a>
-          <a href="/api/health" target="_blank" class="footer-link">System Health API</a>
         </div>
       </div>
 
-      <div class="footer-bottom">
-        <span class="copyright">© 2026 Shawty URL Shortener. Built with Express.js, MongoDB, In-Memory Engine & Manifest V3.</span>
-        <div class="footer-badges-list">
-          <span class="tech-pill">Express.js</span>
-          <span class="tech-pill">MongoDB</span>
-          <span class="tech-pill">In-Memory Sync</span>
-          <span class="tech-pill">MV3 Extension</span>
-        </div>
+      <div class="footer-copyright">
+        <p class="copyright">© 2026 Shawty URL Shortener. All rights reserved.</p>
       </div>
     </div>
   </footer>
@@ -351,6 +322,91 @@
   <!-- Toast Notification -->
   <div id="toast" class="alert-toast">
     <span id="toast-message">Message</span>
+  </div>
+
+  <!-- Authentication Modal (Sign In / Register / Extension Alternative) -->
+  <div id="auth-modal" class="modal-backdrop hidden" aria-modal="true" role="dialog">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3 id="auth-modal-title">Sign In to Shorten</h3>
+          <p class="modal-subtitle">Login or register with your username to start shortening links.</p>
+        </div>
+        <button type="button" id="btn-close-auth-modal" class="modal-close-btn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <!-- Segmented Auth Tabs -->
+      <div class="modal-tabs">
+        <button type="button" class="modal-tab-btn active" id="tab-login-btn">Sign In</button>
+        <button type="button" class="modal-tab-btn" id="tab-register-btn">Create Account</button>
+      </div>
+
+      <!-- Login Tab Panel -->
+      <form id="login-form" class="auth-form-panel">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label for="login-username" class="modal-label">Username</label>
+          <input type="text" id="login-username" class="modal-input" placeholder="Enter your username" required autocomplete="username">
+        </div>
+        <button type="submit" id="btn-submit-login" class="btn-primary modal-submit-btn">Sign In</button>
+        <div id="login-error" class="modal-error hidden"></div>
+      </form>
+
+      <!-- Register Tab Panel -->
+      <form id="register-form" class="auth-form-panel hidden">
+        <div class="form-group" style="margin-bottom: 0.8rem;">
+          <label for="register-username" class="modal-label">Username</label>
+          <input type="text" id="register-username" class="modal-input" placeholder="Choose a unique username" required autocomplete="username" minlength="3" maxlength="30">
+        </div>
+        <div class="form-group" style="margin-bottom: 0.8rem;">
+          <label for="register-email" class="modal-label">Email</label>
+          <input type="email" id="register-email" class="modal-input" placeholder="yourname@example.com" required autocomplete="email">
+        </div>
+
+        <div class="auth-info-card">
+          <p class="auth-info-text">
+            <strong>ℹ️ Notice:</strong> Registration is strictly to get registered users for this personal project. No password or verification of any kind is required.
+          </p>
+        </div>
+
+        <div class="auth-warning-card">
+          <p class="auth-warning-text">
+            <strong>⚠️ Remember your username!</strong> Since there are no passwords or email resets, your account cannot be recovered if your username is lost.
+          </p>
+        </div>
+
+        <button type="submit" id="btn-submit-register" class="btn-primary modal-submit-btn">Create Account</button>
+        <div id="register-error" class="modal-error hidden"></div>
+      </form>
+
+      <!-- Extension Alternative Callout -->
+      <div class="modal-extension-banner">
+        <div class="ext-banner-content">
+          <div class="ext-banner-tag">No Account Required</div>
+          <h4>Prefer not to create an account?</h4>
+          <p>Install the <strong>Shawty Chrome Extension</strong> to shorten links directly using local storage without creating an account!</p>
+        </div>
+        <button type="button" id="btn-modal-install-ext" class="btn-ext-banner">Get Extension</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Code Reveal Modal -->
+  <div id="qr-modal" class="modal-backdrop hidden" aria-modal="true" role="dialog">
+    <div class="modal-dialog qr-dialog">
+      <div class="modal-header">
+        <h3 id="qr-modal-title">QR Code</h3>
+        <button type="button" id="btn-close-qr-modal" class="modal-close-btn" aria-label="Close QR modal">&times;</button>
+      </div>
+      <div class="qr-dialog-body">
+        <div class="qr-img-wrapper">
+          <img id="qr-modal-img" src="" alt="Short URL QR Code">
+        </div>
+        <p id="qr-modal-link" class="qr-dialog-link"></p>
+        <a id="qr-modal-download" download="shawty-qr.png" href="" class="btn-primary" style="margin-top: 1rem; width: 100%; justify-content: center; text-decoration: none;">
+          Download QR Code
+        </a>
+      </div>
+    </div>
   </div>
 
   <script src="./js/app.js"></script>
