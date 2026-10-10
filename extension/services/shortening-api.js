@@ -1,4 +1,4 @@
-import { getApiBaseUrl } from '../utils/storage.js';
+import { getApiBaseUrl, getUsername, getSessionToken } from '../utils/storage.js';
 
 /**
  * Isolated Shortening API service for interacting with the Shawty backend.
@@ -8,13 +8,19 @@ async function tryFetchShorten(endpoint, payload) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8000);
 
+  const sessionToken = await getSessionToken();
+  const headers = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  };
+  if (sessionToken) {
+    headers['Authorization'] = `Bearer ${sessionToken}`;
+  }
+
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
+      headers,
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
@@ -39,8 +45,10 @@ async function tryFetchShorten(endpoint, payload) {
  */
 export async function shortenUrl(url, options = {}) {
   const baseUrl = await getApiBaseUrl();
+  const username = await getUsername();
   const payload = {
     url,
+    ...(username && { username }),
     ...(options.customAlias && { customAlias: options.customAlias }),
     ...(options.expiresInHours && { expiresInHours: options.expiresInHours }),
     includeQr: false,
@@ -96,4 +104,77 @@ export async function pingBackend() {
       return false;
     }
   }
+}
+
+/**
+ * Connect/login username from extension to retrieve session token.
+ */
+export async function verifyUser(username) {
+  const baseUrl = await getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ username: username.trim().toLowerCase() }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Failed to connect username');
+  }
+  return data;
+}
+
+/**
+ * Fetch cloud links for a user to synchronize history.
+ */
+export async function fetchUserLinks(limit = 25) {
+  const baseUrl = await getApiBaseUrl();
+  const sessionToken = await getSessionToken();
+  const username = await getUsername();
+  if (!username) return [];
+
+  const headers = { Accept: 'application/json' };
+  if (sessionToken) {
+    headers['Authorization'] = `Bearer ${sessionToken}`;
+  }
+
+  const res = await fetch(`${baseUrl}/api/urls?limit=${limit}&username=${encodeURIComponent(username)}`, {
+    method: 'GET',
+    headers,
+  });
+  if (!res.ok) return [];
+  const body = await res.json();
+  return body.data || [];
+}
+
+/**
+ * Bidirectional cloud sync: claims local anonymous link codes and returns full user cloud history.
+ */
+export async function syncCloudLinksWithLocal(localLinks = []) {
+  const baseUrl = await getApiBaseUrl();
+  const sessionToken = await getSessionToken();
+  const username = await getUsername();
+  if (!username) return [];
+
+  const headers = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  };
+  if (sessionToken) {
+    headers['Authorization'] = `Bearer ${sessionToken}`;
+  }
+
+  const res = await fetch(`${baseUrl}/api/urls/sync`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      username,
+      links: Array.isArray(localLinks) ? localLinks : [],
+    }),
+  });
+  if (!res.ok) return [];
+  const body = await res.json();
+  return body.data || [];
 }

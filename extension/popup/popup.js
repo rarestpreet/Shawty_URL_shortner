@@ -23,8 +23,12 @@ import {
   setAutoShortenEnabled,
   clearBadge,
   saveShortenedUrl,
+  getUsername,
+  setUsername,
+  getSessionToken,
+  setSessionToken,
 } from '../utils/storage.js';
-import { shortenUrl, pingBackend } from '../services/shortening-api.js';
+import { shortenUrl, pingBackend, verifyUser, fetchUserLinks, syncCloudLinksWithLocal } from '../services/shortening-api.js';
 import { validateUrl } from '../services/url-validator.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -35,6 +39,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const settingsPanel = document.getElementById('settings-panel');
   const closeSettingsBtn = document.getElementById('close-settings-btn');
   const autoShortenToggle = document.getElementById('auto-shorten-toggle');
+  const accountUsernameInput = document.getElementById('account-username-input');
+  const saveUsernameBtn = document.getElementById('save-username-btn');
+  const openSignupLink = document.getElementById('open-signup-link');
   const backendUrlInput = document.getElementById('backend-url-input');
   const saveBackendUrlBtn = document.getElementById('save-backend-url-btn');
   const clearHistoryBtn = document.getElementById('clear-history-btn');
@@ -81,6 +88,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       tabHistoryBtn.setAttribute('aria-selected', 'true');
       tabShortenBtn.classList.remove('active');
       tabShortenBtn.setAttribute('aria-selected', 'false');
+      syncCloudLinks();
     }
   }
 
@@ -156,12 +164,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // Format Expiration Display
+  // Format Expiration Display (only date, no time)
   function formatExpiry(expiresAt) {
     if (!expiresAt) return '3 days from creation / last click';
     const date = new Date(expiresAt);
     if (isNaN(date.getTime())) return '3 days from creation / last click';
-    return `Expires: ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} (extended on click)`;
+    return `Expires: ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} (extended on click)`;
   }
 
   // Format Relative Timestamp
@@ -235,13 +243,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       shortLink.rel = 'noopener noreferrer';
       shortLink.textContent = item.shortUrl;
 
-      const sourceMeta = getSourceMeta(item.source);
-      const sourceBadge = document.createElement('span');
-      sourceBadge.className = `history-source-badge ${sourceMeta.cssClass}`;
-      sourceBadge.textContent = sourceMeta.text;
-
       topRow.appendChild(shortLink);
-      topRow.appendChild(sourceBadge);
 
       const orig = document.createElement('span');
       orig.className = 'history-orig';
@@ -273,13 +275,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Load Data from Chrome Storage & Backend
   async function loadData() {
-    const [latest, history, isOnline, autoEnabled, apiUrl] = await Promise.all([
+    const [latest, history, isOnline, autoEnabled, apiUrl, currentUsername] = await Promise.all([
       getLatestUrl(),
       getUrlHistory(),
       pingBackend(),
       isAutoShortenEnabled(),
       getApiBaseUrl(),
+      getUsername(),
     ]);
+
+    if (accountUsernameInput) {
+      accountUsernameInput.value = currentUsername || '';
+      if (currentUsername) {
+        accountUsernameInput.readOnly = true;
+        saveUsernameBtn.textContent = 'Edit';
+        saveUsernameBtn.classList.add('btn-edit-mode');
+      } else {
+        accountUsernameInput.readOnly = false;
+        saveUsernameBtn.textContent = 'Connect';
+        saveUsernameBtn.classList.remove('btn-edit-mode');
+      }
+    }
 
     // Backend status
     if (isOnline) {
@@ -298,6 +314,50 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     renderLatest(latest);
     renderHistory(history);
+
+    // If connected to an account, sync recent links from cloud
+    await syncCloudLinks();
+  }
+
+  // On-demand Cloud Sync (runs when popup opens and on user interaction)
+  async function syncCloudLinks() {
+    try {
+      const [currentUsername, isOnline] = await Promise.all([
+        getUsername(),
+        pingBackend(),
+      ]);
+
+      if (!currentUsername || !isOnline) return;
+
+      const history = await getUrlHistory();
+
+      // Perform bidirectional sync: claims/upserts local links on cloud and fetches full user list
+      const cloudLinks = await syncCloudLinksWithLocal(history);
+      if (Array.isArray(cloudLinks) && cloudLinks.length > 0) {
+        let updated = false;
+
+        for (const cl of cloudLinks) {
+          if (!history.some((h) => h.code === cl.code)) {
+            await saveShortenedUrl({
+              code: cl.code,
+              shortUrl: cl.shortUrl,
+              originalUrl: cl.originalUrl,
+              expiresAt: cl.expiresAt,
+              createdAt: cl.createdAt,
+              source: 'cloud_sync',
+            });
+            updated = true;
+          }
+        }
+
+        if (updated) {
+          const refreshed = await getUrlHistory();
+          renderHistory(refreshed);
+        }
+      }
+    } catch (err) {
+      console.debug('[Shawty Sync] Cloud sync note:', err.message);
+    }
   }
 
   // Copy Latest Short Link
@@ -320,6 +380,65 @@ document.addEventListener('DOMContentLoaded', async () => {
     await setAutoShortenEnabled(e.target.checked);
     showToast(e.target.checked ? 'Auto-detection enabled' : 'Auto-detection disabled');
   });
+
+  // Account username connect/disconnect/edit
+  if (saveUsernameBtn && accountUsernameInput) {
+    saveUsernameBtn.addEventListener('click', async () => {
+      // If currently connected (read-only) and button shows "Edit":
+      if (accountUsernameInput.readOnly) {
+        accountUsernameInput.readOnly = false;
+        saveUsernameBtn.textContent = 'Connect';
+        saveUsernameBtn.classList.remove('btn-edit-mode');
+        accountUsernameInput.focus();
+        return;
+      }
+
+      // If button shows "Connect" and input is writable:
+      const rawUser = accountUsernameInput.value.trim().toLowerCase();
+      if (!rawUser) {
+        await setUsername('');
+        await setSessionToken('');
+        accountUsernameInput.readOnly = false;
+        saveUsernameBtn.textContent = 'Connect';
+        saveUsernameBtn.classList.remove('btn-edit-mode');
+        showToast('Switched to local-only storage');
+        return;
+      }
+
+      saveUsernameBtn.disabled = true;
+      saveUsernameBtn.textContent = '...';
+
+      try {
+        const authResult = await verifyUser(rawUser);
+        await setUsername(authResult.user.username);
+        if (authResult.sessionToken) {
+          await setSessionToken(authResult.sessionToken);
+        }
+        accountUsernameInput.value = authResult.user.username;
+        accountUsernameInput.readOnly = true;
+        saveUsernameBtn.textContent = 'Edit';
+        saveUsernameBtn.classList.add('btn-edit-mode');
+        showToast(`Connected to @${authResult.user.username}!`);
+        await loadData();
+      } catch (err) {
+        showToast(err.message || 'Could not verify username', true);
+        saveUsernameBtn.textContent = 'Connect';
+        saveUsernameBtn.classList.remove('btn-edit-mode');
+        accountUsernameInput.readOnly = false;
+      } finally {
+        saveUsernameBtn.disabled = false;
+      }
+    });
+  }
+
+  if (openSignupLink) {
+    openSignupLink.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const apiUrl = await getApiBaseUrl();
+      const targetUrl = `${apiUrl}/#signup`;
+      chrome.tabs.create({ url: targetUrl });
+    });
+  }
 
   saveBackendUrlBtn.addEventListener('click', async () => {
     const newUrl = backendUrlInput.value.trim();

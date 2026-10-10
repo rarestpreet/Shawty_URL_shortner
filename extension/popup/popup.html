@@ -45,6 +45,16 @@
         </label>
       </div>
       <div class="setting-item">
+        <label for="account-username-input" class="field-label">Shawty Account (Cloud Sync)</label>
+        <div class="input-with-button">
+          <input type="text" id="account-username-input" placeholder="Enter username (optional)">
+          <button type="button" id="save-username-btn" class="btn-sm">Connect</button>
+        </div>
+        <p class="account-redirect-hint" style="font-size: 0.72rem; color: #a1a1aa; margin-top: 0.35rem;">
+          Don't have an account? <a href="#" id="open-signup-link" style="color: #60a5fa; text-decoration: underline;">Create account on Shawty Web</a>
+        </p>
+      </div>
+      <div class="setting-item" style="display: none;">
         <label for="backend-url-input" class="field-label">Backend API URL</label>
         <div class="input-with-button">
           <input type="url" id="backend-url-input" placeholder="http://localhost:8080">

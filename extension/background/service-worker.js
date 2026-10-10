@@ -14,9 +14,9 @@
  */
 
 import { isValidLongUrl, normalizeUrl, MIN_URL_LENGTH } from '../services/url-validator.js';
-import { shortenUrl } from '../services/shortening-api.js';
+import { shortenUrl, fetchUserLinks } from '../services/shortening-api.js';
 import { deduplicator } from '../utils/deduplication.js';
-import { saveShortenedUrl, setBadge, isAutoShortenEnabled } from '../utils/storage.js';
+import { saveShortenedUrl, setBadge, isAutoShortenEnabled, getUsername, getUrlHistory } from '../utils/storage.js';
 
 const OFFSCREEN_DOCUMENT_PATH = 'offscreen/offscreen.html';
 
@@ -103,9 +103,6 @@ export async function processCommonUrlPipeline(candidateText, source = 'page_cop
   // 2. Validate URL (>= 35 chars, http/https, structural hostname)
   if (!isValidLongUrl(trimmed, MIN_URL_LENGTH)) {
     console.debug('[Shawty] Candidate rejected by pipeline:', trimmed.substring(0, 40));
-    if (source === 'context_menu') {
-      showNotification('Shawty Shortener', 'Selected text is not a valid qualifying URL (≥ 35 chars).');
-    }
     return null;
   }
 
@@ -145,18 +142,18 @@ export async function processCommonUrlPipeline(candidateText, source = 'page_cop
     await setBadge('✓', '#18181b');
 
     // 8. Trigger non-intrusive browser notification
-    const sourceLabel = formatSourceLabel(source);
+    // Only notify when URL was successfully shortened
+    // Inform what link was shortened and how to check it out (without short URL or fetch source)
+    const targetUrl = record.originalUrl || normalized;
+    const previewUrl = targetUrl.length > 55 ? targetUrl.substring(0, 52) + '...' : targetUrl;
     showNotification(
-      'URL Shortened With Shawty',
-      `Detected from: ${sourceLabel}\n${record.shortUrl}\n\nClick extension icon to copy!`
+      'Link Shortened with Shawty',
+      `Shortened: ${previewUrl}\nClick the Shawty extension icon to view and copy your link.`
     );
 
     return record;
   } catch (err) {
     console.error('[Shawty] Shortening API failed:', err.message);
-    if (source === 'context_menu' || source === 'manual_input') {
-      showNotification('Shawty Error', `Could not shorten URL: ${err.message}`);
-    }
     return null;
   }
 }

@@ -728,6 +728,12 @@ body::-webkit-scrollbar-thumb:hover {
   color: #fff;
   outline: none;
 }
+.input-with-button input:read-only {
+  background: rgba(255, 255, 255, 0.05);
+  color: #a1a1aa;
+  border-color: rgba(255, 255, 255, 0.12);
+  cursor: default;
+}
 .btn-sm {
   background: #ffffff;
   border: 1px solid #ffffff;
@@ -741,6 +747,16 @@ body::-webkit-scrollbar-thumb:hover {
 }
 .btn-sm:hover {
   background: #e4e4e7;
+}
+.btn-sm.btn-edit-mode {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  font-weight: 600;
+}
+.btn-sm.btn-edit-mode:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 .toggle-label {

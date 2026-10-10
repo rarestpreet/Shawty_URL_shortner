@@ -99,3 +99,36 @@ export async function setBadge(text, color = '#18181b') {
     // Ignore in contexts without action
   }
 }
+
+/**
+ * Get account username for cloud sync.
+ */
+export async function getUsername() {
+  const data = await chrome.storage.local.get(['username']);
+  return data.username || '';
+}
+
+/**
+ * Set account username.
+ */
+export async function setUsername(username) {
+  const clean = username ? String(username).trim().toLowerCase() : '';
+  await chrome.storage.local.set({ username: clean });
+  return clean;
+}
+
+/**
+ * Get saved session token for cloud sync.
+ */
+export async function getSessionToken() {
+  const data = await chrome.storage.local.get(['sessionToken']);
+  return data.sessionToken || '';
+}
+
+/**
+ * Set saved session token.
+ */
+export async function setSessionToken(token) {
+  await chrome.storage.local.set({ sessionToken: token || '' });
+  return token || '';
+}
