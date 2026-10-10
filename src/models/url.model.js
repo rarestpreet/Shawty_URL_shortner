@@ -32,6 +32,13 @@ const urlSchema = new mongoose.Schema(
       default: null,
       index: { expires: 0 }, // Automatically deletes document at expiresAt
     },
+    createdBy: {
+      type: String,
+      default: null,
+      trim: true,
+      lowercase: true,
+      index: true,
+    },
   },
   {
     timestamps: true,

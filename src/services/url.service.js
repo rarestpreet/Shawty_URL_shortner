@@ -9,7 +9,7 @@ export class UrlService {
   /**
    * Shorten a URL with optional custom alias and expiration.
    */
-  static async shortenUrl({ url, customAlias, expiresInHours, includeQr = true }) {
+  static async shortenUrl({ url, customAlias, expiresInHours, includeQr = true, createdBy = null }) {
     const validation = validateUrlToShorten(url);
     if (!validation.isValid) {
       const error = new Error(validation.error);
@@ -18,6 +18,7 @@ export class UrlService {
     }
 
     const sanitizedUrl = validation.sanitizedUrl;
+    const author = createdBy ? String(createdBy).trim().toLowerCase() : null;
 
     let trimmedAlias = null;
     if (customAlias) {
@@ -37,10 +38,15 @@ export class UrlService {
 
     // Deduplication check: if no custom alias was requested, reuse an existing active short link
     if (!trimmedAlias && !expiresInHours) {
-      const existing = await Url.findOne({
+      const query = {
         originalUrl: sanitizedUrl,
         $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
-      }).lean();
+      };
+      if (author) {
+        query.createdBy = author;
+      }
+
+      const existing = await Url.findOne(query).lean();
 
       if (existing) {
         urlCache.set(existing.code, {
@@ -57,6 +63,7 @@ export class UrlService {
           originalUrl: existing.originalUrl,
           shortUrl: existing.shortUrl,
           clicks: existing.clicks,
+          createdBy: existing.createdBy || null,
           createdAt: existing.createdAt,
           lastAccessedAt: existing.lastAccessedAt,
           expiresAt: existing.expiresAt,
@@ -81,6 +88,7 @@ export class UrlService {
           shortUrl,
           clicks: 0,
           expiresAt,
+          createdBy: author,
         });
         break;
       } catch (err) {
@@ -127,6 +135,7 @@ export class UrlService {
       originalUrl: urlRecord.originalUrl,
       shortUrl: urlRecord.shortUrl,
       clicks: urlRecord.clicks,
+      createdBy: urlRecord.createdBy || null,
       createdAt: urlRecord.createdAt,
       lastAccessedAt: urlRecord.lastAccessedAt,
       expiresAt: urlRecord.expiresAt,
@@ -198,6 +207,7 @@ export class UrlService {
       originalUrl: record.originalUrl,
       shortUrl,
       clicks: record.clicks + livePendingClicks,
+      createdBy: record.createdBy || null,
       createdAt: record.createdAt,
       lastAccessedAt: record.lastAccessedAt,
       expiresAt: record.expiresAt,
@@ -206,19 +216,25 @@ export class UrlService {
   }
 
   /**
-   * Get recent shortened URLs list.
+   * Get recent shortened URLs list with optional user filtering.
    */
-  static async getRecentUrls(limit = 10) {
+  static async getRecentUrls({ limit = 10, username = null } = {}) {
     try {
+      const filter = {};
+      if (username) {
+        filter.createdBy = String(username).trim().toLowerCase();
+      }
+
       // Query MongoDB for recently created links, projecting only safe public fields
       const records = await Url.find(
-        {},
+        filter,
         {
           _id: 0,
           code: 1,
           originalUrl: 1,
           shortUrl: 1,
           clicks: 1,
+          createdBy: 1,
           createdAt: 1,
           lastAccessedAt: 1,
           expiresAt: 1,
@@ -231,6 +247,55 @@ export class UrlService {
       return records;
     } catch {
       return [];
+    }
+  }
+
+  /**
+   * Sync and associate extension/local links with a user account in MongoDB.
+   * Upserts missing links so wiped or offline databases recover local extension records.
+   */
+  static async syncUserLinks(links, username) {
+    try {
+      if (!Array.isArray(links) || links.length === 0 || !username) return;
+      const cleanUsername = String(username).trim().toLowerCase();
+
+      for (const item of links) {
+        if (!item) continue;
+        const code = typeof item === 'string' ? item : item.code;
+        if (!code) continue;
+
+        const originalUrl = item.originalUrl || null;
+        const shortUrl = item.shortUrl || `${config.baseUrl}/${code}`;
+        const createdAt = item.createdAt ? new Date(item.createdAt) : new Date();
+        const expiresAt = item.expiresAt ? new Date(item.expiresAt) : null;
+
+        if (originalUrl) {
+          await Url.findOneAndUpdate(
+            { code },
+            {
+              $setOnInsert: {
+                code,
+                originalUrl,
+                shortUrl,
+                clicks: item.clicks || 0,
+                createdAt,
+                expiresAt,
+              },
+              $set: {
+                createdBy: cleanUsername,
+              },
+            },
+            { upsert: true, new: true }
+          );
+        } else {
+          await Url.updateOne(
+            { code },
+            { $set: { createdBy: cleanUsername } }
+          );
+        }
+      }
+    } catch (err) {
+      console.debug('[UrlService] syncUserLinks error:', err.message);
     }
   }
 }

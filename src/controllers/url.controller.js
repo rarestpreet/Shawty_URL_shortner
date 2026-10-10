@@ -36,11 +36,14 @@ export async function createShortUrl(req, res, next) {
       });
     }
 
+    const createdBy = req.user?.username || req.body?.username || null;
+
     const result = await UrlService.shortenUrl({
       url: targetUrl,
       customAlias,
       expiresInHours,
       includeQr,
+      createdBy,
     });
 
     res.status(201).json({
@@ -86,7 +89,21 @@ export async function redirectToOriginal(req, res, next) {
 
 export async function getUrlStats(req, res, next) {
   try {
-    const { code } = req.params;
+    let rawInput = req.params.code || req.params[0] || req.query.url || req.query.code || '';
+    rawInput = decodeURIComponent(rawInput).trim();
+
+    // Strip scheme, host, port, and query string if a full URL was provided
+    // e.g. "http://localhost:8080/JStdXq" -> "JStdXq"
+    // "https://domain.com/path/JStdXq" -> "JStdXq"
+    // "/JStdXq" -> "JStdXq"
+    const withoutProtocol = rawInput.replace(/^https?:\/\/[^/]+\/?/i, '');
+    const cleanPath = withoutProtocol.split('?')[0].split('#')[0].replace(/^\/+|\/+$/g, '');
+    const code = cleanPath.split('/').pop() || cleanPath;
+
+    if (!code) {
+      return res.status(400).json({ error: 'Missing short code or URL' });
+    }
+
     const stats = await UrlService.getUrlStats(code);
 
     if (!stats) {
@@ -104,11 +121,47 @@ export async function getUrlStats(req, res, next) {
 
 export async function getRecentUrls(req, res, next) {
   try {
-    const limit = parseInt(req.query.limit || '10', 10);
-    const urls = await UrlService.getRecentUrls(limit);
+    const limit = parseInt(req.query.limit || '25', 10);
+    const username = req.user?.username || req.query.username || null;
+
+    // Recent links should not be displayed for guest users
+    if (!username) {
+      return res.status(200).json({
+        success: true,
+        data: [],
+      });
+    }
+
+    const urls = await UrlService.getRecentUrls({ limit, username });
     res.status(200).json({
       success: true,
       data: urls,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function syncUserUrls(req, res, next) {
+  try {
+    const username = req.user?.username || req.body?.username;
+    if (!username) {
+      return res.status(401).json({ error: 'Username or login required to sync' });
+    }
+
+    const cleanUsername = String(username).trim().toLowerCase();
+    const links = Array.isArray(req.body.links)
+      ? req.body.links
+      : (Array.isArray(req.body.codes) ? req.body.codes : []);
+
+    if (links.length > 0) {
+      await UrlService.syncUserLinks(links, cleanUsername);
+    }
+
+    const userLinks = await UrlService.getRecentUrls({ limit: 50, username: cleanUsername });
+    res.status(200).json({
+      success: true,
+      data: userLinks,
     });
   } catch (error) {
     next(error);
