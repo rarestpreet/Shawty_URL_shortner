@@ -39,7 +39,7 @@
 
         <!-- Download Extension CTA with Hover Description Tooltip -->
         <div class="ext-btn-wrapper">
-          <a href="#extension-section" id="header-download-ext-btn" class="btn-ext-header" aria-label="Download Shawty Chrome Extension">
+          <a href="https://github.com/rarestpreet/shawty-url-shortner-extension.git" target="_blank" rel="noopener noreferrer" id="header-download-ext-btn" class="btn-ext-header" aria-label="Download Shawty Chrome Extension">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"></circle>
               <circle cx="12" cy="12" r="4"></circle>
@@ -274,7 +274,7 @@
           Copy any long URL on any website. Shawty automatically detects it, verifies validity, deduplicates, and provides a ready-to-copy short link via desktop notification and popup badge. No clipboard hijacking — you explicitly choose when to copy.
         </p>
         <div class="extension-spotlight-actions">
-          <a href="#extension-section" class="btn-primary btn-ext-cta">
+          <a href="https://github.com/rarestpreet/shawty-url-shortner-extension.git" target="_blank" rel="noopener noreferrer" class="btn-primary btn-ext-cta">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
@@ -329,8 +329,8 @@
     <div class="modal-dialog">
       <div class="modal-header">
         <div class="modal-title-group">
-          <h3 id="auth-modal-title">Sign In to Shorten</h3>
-          <p class="modal-subtitle">Login or register with your username to start shortening links.</p>
+          <h3 id="auth-modal-title">Sign In with GitHub</h3>
+          <p class="modal-subtitle">Use your GitHub username. Cloud accounts require starring or/and forking the repository.</p>
         </div>
         <button type="button" id="btn-close-auth-modal" class="modal-close-btn" aria-label="Close modal">&times;</button>
       </div>
@@ -344,8 +344,11 @@
       <!-- Login Tab Panel -->
       <form id="login-form" class="auth-form-panel">
         <div class="form-group" style="margin-bottom: 1rem;">
-          <label for="login-username" class="modal-label">Username</label>
-          <input type="text" id="login-username" class="modal-input" placeholder="Enter your username" required autocomplete="username">
+          <label for="login-username" class="modal-label">GitHub Username</label>
+          <input type="text" id="login-username" class="modal-input" placeholder="e.g. rarestpreet" required autocomplete="username">
+          <div style="font-size: 0.73rem; color: #a1a1aa; margin-top: 0.4rem;">
+            Requires starring or forking <a href="https://github.com/rarestpreet/Shawty_URL_shortner" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: underline;">rarestpreet/Shawty_URL_shortner</a> on GitHub.
+          </div>
         </div>
         <button type="submit" id="btn-submit-login" class="btn-primary modal-submit-btn">Sign In</button>
         <div id="login-error" class="modal-error hidden"></div>
@@ -354,23 +357,20 @@
       <!-- Register Tab Panel -->
       <form id="register-form" class="auth-form-panel hidden">
         <div class="form-group" style="margin-bottom: 0.8rem;">
-          <label for="register-username" class="modal-label">Username</label>
-          <input type="text" id="register-username" class="modal-input" placeholder="Choose a unique username" required autocomplete="username" minlength="3" maxlength="30">
+          <label for="register-username" class="modal-label">GitHub Username</label>
+          <input type="text" id="register-username" class="modal-input" placeholder="Your exact GitHub username" required autocomplete="username" minlength="1" maxlength="39">
         </div>
         <div class="form-group" style="margin-bottom: 0.8rem;">
-          <label for="register-email" class="modal-label">Email</label>
+          <label for="register-email" class="modal-label">Email Address</label>
           <input type="email" id="register-email" class="modal-input" placeholder="yourname@example.com" required autocomplete="email">
+          <small style="display: block; font-size: 0.72rem; color: #a1a1aa; margin-top: 0.35rem; line-height: 1.4;">
+            Collected strictly for future contacting purposes (new project developments, announcements, and updates).
+          </small>
         </div>
 
         <div class="auth-info-card">
           <p class="auth-info-text">
-            <strong>ℹ️ Notice:</strong> Registration is strictly to get registered users for this personal project. No password or verification of any kind is required.
-          </p>
-        </div>
-
-        <div class="auth-warning-card">
-          <p class="auth-warning-text">
-            <strong>⚠️ Remember your username!</strong> Since there are no passwords or email resets, your account cannot be recovered if your username is lost.
+            <strong>⭐ GitHub Requirement:</strong> To create an account and sync links, you must star or fork <a href="https://github.com/rarestpreet/Shawty_URL_shortner" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: underline;">rarestpreet/Shawty_URL_shortner</a> on GitHub.
           </p>
         </div>
 
@@ -385,7 +385,7 @@
           <h4>Prefer not to create an account?</h4>
           <p>Install the <strong>Shawty Chrome Extension</strong> to shorten links directly using local storage without creating an account!</p>
         </div>
-        <button type="button" id="btn-modal-install-ext" class="btn-ext-banner">Get Extension</button>
+        <a href="https://github.com/rarestpreet/shawty-url-shortner-extension.git" target="_blank" rel="noopener noreferrer" id="btn-modal-install-ext" class="btn-ext-banner" style="display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">Get Extension</a>
       </div>
     </div>
   </div>

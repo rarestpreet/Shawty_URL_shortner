@@ -75,11 +75,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Get Auth Headers for API requests
   function getAuthHeaders() {
+    let guestId = localStorage.getItem('shawty_guest_id');
+    if (!guestId) {
+      guestId = `guest_${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)}`;
+      localStorage.setItem('shawty_guest_id', guestId);
+    }
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-Guest-ID': guestId,
+    };
+
     const token = localStorage.getItem('shawty_session');
-    const headers = { 'Content-Type': 'application/json' };
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
+
     return headers;
   }
 
@@ -493,10 +504,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnModalInstallExt) {
     btnModalInstallExt.addEventListener('click', () => {
       closeAuthModal();
-      const extSection = document.getElementById('extension-section');
-      if (extSection) {
-        extSection.scrollIntoView({ behavior: 'smooth' });
-      }
     });
   }
 
