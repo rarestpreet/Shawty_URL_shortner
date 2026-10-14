@@ -12,6 +12,9 @@ const KNOWN_SHORTENER_DOMAINS = new Set([
   'cutt.ly',
   'rb.gy',
   'shorturl.at',
+  'shawty.hopto.org',
+  'localhost',
+  '127.0.0.1',
 ]);
 
 /**
@@ -107,9 +110,12 @@ export function validateUrlToShorten(rawUrl, options = {}) {
   }
 
   // Rule 7: Prevent self-referential / recursive loops
+  const targetHost = parsedUrl.host.toLowerCase();
+  const targetHostname = parsedUrl.hostname.toLowerCase();
+
   try {
     const serviceBase = new URL(baseUrl);
-    if (parsedUrl.host.toLowerCase() === serviceBase.host.toLowerCase()) {
+    if (targetHost === serviceBase.host.toLowerCase() || targetHostname === serviceBase.hostname.toLowerCase()) {
       return {
         isValid: false,
         error: 'Cannot shorten an existing short URL from this service.',
@@ -119,11 +125,14 @@ export function validateUrlToShorten(rawUrl, options = {}) {
     // If baseUrl is malformed for some reason, continue
   }
 
-  // Rule 8: Prevent chaining known URL shorteners
-  if (KNOWN_SHORTENER_DOMAINS.has(hostname)) {
+  // Rule 8: Prevent self-referential loops & chaining known URL shorteners
+  if (KNOWN_SHORTENER_DOMAINS.has(targetHostname)) {
+    const isOurService = targetHostname === 'shawty.hopto.org' || targetHostname === 'localhost' || targetHostname === '127.0.0.1';
     return {
       isValid: false,
-      error: `Cannot shorten a URL that has already been shortened by another service (${hostname}).`,
+      error: isOurService
+        ? 'Cannot shorten an existing short URL from this service.'
+        : `Cannot shorten a URL that has already been shortened by another service (${targetHostname}).`,
     };
   }
 
@@ -132,4 +141,30 @@ export function validateUrlToShorten(rawUrl, options = {}) {
     sanitizedUrl,
     parsedUrl,
   };
+}
+
+/**
+ * Normalizes a shortened URL or base URL to ensure a valid protocol prefix.
+ * If URL contains 'localhost' or '127.0.0.1', prefixes with http:// (if no protocol prefix).
+ * Otherwise, prefixes with https:// (if no protocol prefix).
+ *
+ * @param {string} url
+ * @returns {string}
+ */
+export function normalizeShortUrl(url) {
+  if (!url || typeof url !== 'string') return url;
+  const trimmed = url.trim();
+
+  // If already prefixed with http:// or https://, return as-is
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+
+  // If contains localhost or 127.0.0.1, prefix with http://
+  if (/(localhost|127\.0\.0\.1)/i.test(trimmed)) {
+    return `http://${trimmed}`;
+  }
+
+  // Otherwise, prefix with https://
+  return `https://${trimmed}`;
 }

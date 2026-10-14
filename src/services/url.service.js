@@ -2,7 +2,7 @@ import QRCode from 'qrcode';
 import { Url } from '../models/url.model.js';
 import { config } from '../config/env.js';
 import { generateShortCode, isValidAlias } from '../utils/base62.js';
-import { validateUrlToShorten } from '../utils/urlValidator.js';
+import { validateUrlToShorten, normalizeShortUrl } from '../utils/urlValidator.js';
 import { urlCache } from '../cache/urlCache.js';
 
 export class UrlService {
@@ -54,14 +54,15 @@ export class UrlService {
           expiresAt: existing.expiresAt,
         });
 
+        const shortUrl = normalizeShortUrl(existing.shortUrl || `${config.baseUrl}/${existing.code}`);
         const qrCode = includeQr !== false
-          ? await QRCode.toDataURL(existing.shortUrl, { width: 140, margin: 1, errorCorrectionLevel: 'L' }).catch(() => null)
+          ? await QRCode.toDataURL(shortUrl, { width: 140, margin: 1, errorCorrectionLevel: 'L' }).catch(() => null)
           : null;
 
         return {
           code: existing.code,
           originalUrl: existing.originalUrl,
-          shortUrl: existing.shortUrl,
+          shortUrl,
           clicks: existing.clicks,
           createdBy: existing.createdBy || null,
           createdAt: existing.createdAt,
@@ -79,7 +80,7 @@ export class UrlService {
 
     while (attempts < maxAttempts) {
       const code = trimmedAlias || (attempts < 4 ? generateShortCode(6) : generateShortCode(7));
-      const shortUrl = `${config.baseUrl}/${code}`;
+      const shortUrl = normalizeShortUrl(`${config.baseUrl}/${code}`);
 
       try {
         urlRecord = await Url.create({
@@ -133,7 +134,7 @@ export class UrlService {
     return {
       code: urlRecord.code,
       originalUrl: urlRecord.originalUrl,
-      shortUrl: urlRecord.shortUrl,
+      shortUrl: normalizeShortUrl(urlRecord.shortUrl || `${config.baseUrl}/${urlRecord.code}`),
       clicks: urlRecord.clicks,
       createdBy: urlRecord.createdBy || null,
       createdAt: urlRecord.createdAt,
@@ -195,7 +196,7 @@ export class UrlService {
     const cached = urlCache.get(code);
     const livePendingClicks = cached ? cached.clickCnt : 0;
 
-    const shortUrl = record.shortUrl || `${config.baseUrl}/${record.code}`;
+    const shortUrl = normalizeShortUrl(record.shortUrl || `${config.baseUrl}/${record.code}`);
     const qrCode = await QRCode.toDataURL(shortUrl, {
       width: 140,
       margin: 1,
@@ -244,7 +245,10 @@ export class UrlService {
         .limit(limit)
         .lean();
 
-      return records;
+      return records.map((r) => ({
+        ...r,
+        shortUrl: normalizeShortUrl(r.shortUrl || `${config.baseUrl}/${r.code}`),
+      }));
     } catch {
       return [];
     }
@@ -265,7 +269,7 @@ export class UrlService {
         if (!code) continue;
 
         const originalUrl = item.originalUrl || null;
-        const shortUrl = item.shortUrl || `${config.baseUrl}/${code}`;
+        const shortUrl = normalizeShortUrl(item.shortUrl || `${config.baseUrl}/${code}`);
         const createdAt = item.createdAt ? new Date(item.createdAt) : new Date();
         const expiresAt = item.expiresAt ? new Date(item.expiresAt) : null;
 

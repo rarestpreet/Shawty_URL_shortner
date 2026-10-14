@@ -19,11 +19,9 @@ const userSchema = new mongoose.Schema(
     },
     email: {
       type: String,
-      required: true,
-      unique: true,
+      default: null,
       trim: true,
       lowercase: true,
-      index: true,
     },
   },
   {
