@@ -69,93 +69,7 @@ export async function verifyGithubUser(req, res, next) {
       user: {
         username: user.username,
         email: user.email,
-      },
-      sessionToken: token,
-      repoUrl: verification.repoUrl,
-    });
-  } catch (error) {
-    next(error);
-  }
-}
-
-/**
- * Register a new user (passwordless, requires GitHub star or fork).
- */
-export async function register(req, res, next) {
-  try {
-    const { username, email } = req.body;
-
-    if (!username || !email) {
-      return res.status(400).json({
-        success: false,
-        error: 'GitHub username and email are required for registration.',
-      });
-    }
-
-    const trimmedUsername = username.trim().toLowerCase();
-    const trimmedEmail = email.trim().toLowerCase();
-
-    if (!USERNAME_REGEX.test(trimmedUsername)) {
-      return res.status(400).json({
-        success: false,
-        error: 'Please enter a valid GitHub username.',
-      });
-    }
-
-    if (!EMAIL_REGEX.test(trimmedEmail)) {
-      return res.status(400).json({
-        success: false,
-        error: 'Please provide a valid email address.',
-      });
-    }
-
-    // Verify against GitHub stargazers and forks
-    const verification = await githubService.verifyUser(trimmedUsername);
-    if (!verification.verified) {
-      return res.status(403).json({
-        success: false,
-        verified: false,
-        error: `GitHub user @${trimmedUsername} has not starred or forked ${config.githubOwner}/${config.githubRepo}. Please star or fork the repository on GitHub to register an account.`,
-        repoUrl: verification.repoUrl,
-      });
-    }
-
-    // Check uniqueness
-    const existingUser = await User.findOne({
-      $or: [{ username: trimmedUsername }, { email: trimmedEmail }],
-    });
-
-    let user;
-    if (existingUser) {
-      if (existingUser.username === trimmedUsername) {
-        existingUser.email = trimmedEmail;
-        await existingUser.save();
-        user = existingUser;
-      } else {
-        return res.status(409).json({
-          success: false,
-          error: 'Email is already associated with another account.',
-        });
-      }
-    } else {
-      user = await User.create({
-        username: trimmedUsername,
-        email: trimmedEmail,
-      });
-    }
-
-    // Create session in hashmap
-    const { token } = sessionManager.createSession(user.username, user.email);
-    setSessionCookie(res, token);
-
-    logger.info(`[Auth] Registered GitHub user: @${user.username} (${user.email})`);
-
-    res.status(201).json({
-      success: true,
-      message: 'Registration successful',
-      user: {
-        username: user.username,
-        email: user.email,
+        email_connected: Boolean(user.email_connected),
       },
       sessionToken: token,
       repoUrl: verification.repoUrl,
@@ -187,7 +101,7 @@ export async function login(req, res, next) {
       return res.status(403).json({
         success: false,
         verified: false,
-        error: `GitHub user @${trimmedUsername} has not starred or forked ${config.githubOwner}/${config.githubRepo}. Please star or fork the repository on GitHub to sign in.`,
+        error: `GitHub user @${trimmedUsername} has not starred or forked the repository. Please star or fork the repository on GitHub to sign in.`,
         repoUrl: verification.repoUrl,
       });
     }
@@ -211,6 +125,7 @@ export async function login(req, res, next) {
       user: {
         username: user.username,
         email: user.email,
+        email_connected: Boolean(user.email_connected),
       },
       sessionToken: token,
       repoUrl: verification.repoUrl,
@@ -221,25 +136,89 @@ export async function login(req, res, next) {
 }
 
 /**
- * Get current authenticated user details from session.
+ * Connect email address for authenticated user (strictly requires active session token).
  */
-export function getCurrentUser(req, res) {
-  if (req.user) {
-    return res.status(200).json({
-      success: true,
-      authenticated: true,
-      user: {
-        username: req.user.username,
-        email: req.user.email,
-      },
-      sessionToken: req.user.sessionToken,
-    });
-  }
+export async function connectEmail(req, res, next) {
+  try {
+    const username = req.user?.username;
+    const sessionToken = req.user?.sessionToken;
 
-  res.status(200).json({
-    success: true,
-    authenticated: false,
-  });
+    if (!username || !sessionToken) {
+      return res.status(401).json({
+        success: false,
+        error: 'Authentication required. A valid session token is required to connect an email.',
+      });
+    }
+
+    const { email } = req.body;
+    if (!email || typeof email !== 'string' || !email.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please provide a valid email address.',
+      });
+    }
+
+    const trimmedEmail = email.trim().toLowerCase();
+
+    const user = await User.findOneAndUpdate(
+      { username: String(username).trim().toLowerCase() },
+      {
+        $set: {
+          email: trimmedEmail,
+          email_connected: true,
+        },
+      },
+      { new: true, upsert: true }
+    );
+
+    // Update in-memory session if active
+    const session = sessionManager.getSession(sessionToken);
+    if (session) {
+      session.email = trimmedEmail;
+    }
+
+    logger.info(`[Auth] Email connected for user @${user.username}: ${user.email}`);
+
+    res.status(200).json({
+      success: true,
+      message: 'Email connected successfully',
+      user: {
+        username: user.username,
+        email: user.email,
+        email_connected: true,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Get current authenticated user details from session and database.
+ */
+export async function getCurrentUser(req, res, next) {
+  try {
+    if (req.user) {
+      const dbUser = await User.findOne({ username: req.user.username }).lean();
+      return res.status(200).json({
+        success: true,
+        authenticated: true,
+        user: {
+          username: req.user.username,
+          email: dbUser?.email || req.user.email || null,
+          email_connected: Boolean(dbUser?.email_connected),
+        },
+        sessionToken: req.user.sessionToken,
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      authenticated: false,
+    });
+  } catch (error) {
+    next(error);
+  }
 }
 
 /**

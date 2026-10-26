@@ -217,40 +217,69 @@ export class UrlService {
   }
 
   /**
-   * Get recent shortened URLs list with optional user filtering.
+   * Get recent shortened URLs list with offset pagination and optional user filtering.
    */
-  static async getRecentUrls({ limit = 10, username = null } = {}) {
+  static async getRecentUrls({ page = 1, limit = 10, username = null } = {}) {
     try {
       const filter = {};
       if (username) {
         filter.createdBy = String(username).trim().toLowerCase();
       }
 
-      // Query MongoDB for recently created links, projecting only safe public fields
-      const records = await Url.find(
-        filter,
-        {
-          _id: 0,
-          code: 1,
-          originalUrl: 1,
-          shortUrl: 1,
-          clicks: 1,
-          createdBy: 1,
-          createdAt: 1,
-          lastAccessedAt: 1,
-          expiresAt: 1,
-        }
-      )
-        .sort({ createdAt: -1 })
-        .limit(limit)
-        .lean();
+      const currentPage = Math.max(1, parseInt(page || '1', 10));
+      const pageSize = Math.max(1, Math.min(100, parseInt(limit || '10', 10)));
+      const skip = (currentPage - 1) * pageSize;
 
-      return records.map((r) => ({
-        ...r,
-        shortUrl: normalizeShortUrl(r.shortUrl || `${config.baseUrl}/${r.code}`),
-      }));
+      const [records, total] = await Promise.all([
+        Url.find(
+          filter,
+          {
+            _id: 0,
+            code: 1,
+            originalUrl: 1,
+            shortUrl: 1,
+            clicks: 1,
+            createdBy: 1,
+            createdAt: 1,
+            lastAccessedAt: 1,
+            expiresAt: 1,
+          }
+        )
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(pageSize)
+          .lean(),
+        Url.countDocuments(filter),
+      ]);
+
+      const totalPages = Math.ceil(total / pageSize) || 1;
+
+      return {
+        urls: records.map((r) => ({
+          ...r,
+          shortUrl: normalizeShortUrl(r.shortUrl || `${config.baseUrl}/${r.code}`),
+        })),
+        pagination: {
+          page: currentPage,
+          limit: pageSize,
+          total,
+          totalPages,
+          hasNext: currentPage < totalPages,
+          hasPrev: currentPage > 1,
+        },
+      };
     } catch {
-      return [];
+      return {
+        urls: [],
+        pagination: {
+          page: 1,
+          limit: 10,
+          total: 0,
+          totalPages: 1,
+          hasNext: false,
+          hasPrev: false,
+        },
+      };
     }
   }
 

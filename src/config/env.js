@@ -51,7 +51,7 @@ export const config = {
   clickFlushIntervalMs: parseInt(process.env.CLICK_FLUSH_INTERVAL_MS || '5000', 10),
   isProduction: (process.env.NODE_ENV || 'development') === 'production',
   githubOwner: process.env.GITHUB_OWNER || 'rarestpreet',
-  githubRepo: process.env.GITHUB_REPO || 'Shawty_URL_shortner',
+  githubRepo: process.env.GITHUB_REPO || 'shawty-url-shortner-extension',
   githubToken: process.env.GITHUB_TOKEN || '',
   rlaasUrl: resolveRlaasUrl(process.env.RLAAS_URL),
   rlaasApiKey: process.env.RLAAS_API_KEY || 'rlaas_bd7a5b1d6acf6429_da3ccbffd4a2443e126159f65c71821954f2c20c',

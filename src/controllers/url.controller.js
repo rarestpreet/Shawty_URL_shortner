@@ -121,7 +121,8 @@ export async function getUrlStats(req, res, next) {
 
 export async function getRecentUrls(req, res, next) {
   try {
-    const limit = parseInt(req.query.limit || '25', 10);
+    const page = parseInt(req.query.page || '1', 10);
+    const limit = parseInt(req.query.limit || '5', 10);
     const username = req.user?.username || req.query.username || null;
 
     // Recent links should not be displayed for guest users
@@ -129,13 +130,22 @@ export async function getRecentUrls(req, res, next) {
       return res.status(200).json({
         success: true,
         data: [],
+        pagination: {
+          page: 1,
+          limit,
+          total: 0,
+          totalPages: 1,
+          hasNext: false,
+          hasPrev: false,
+        },
       });
     }
 
-    const urls = await UrlService.getRecentUrls({ limit, username });
+    const { urls, pagination } = await UrlService.getRecentUrls({ page, limit, username });
     res.status(200).json({
       success: true,
       data: urls,
+      pagination,
     });
   } catch (error) {
     next(error);
@@ -144,9 +154,9 @@ export async function getRecentUrls(req, res, next) {
 
 export async function syncUserUrls(req, res, next) {
   try {
-    const username = req.user?.username || req.body?.username;
+    const username = req.user?.username;
     if (!username) {
-      return res.status(401).json({ error: 'Username or login required to sync' });
+      return res.status(401).json({ error: 'Authentication required to sync links.' });
     }
 
     const cleanUsername = String(username).trim().toLowerCase();
@@ -158,10 +168,10 @@ export async function syncUserUrls(req, res, next) {
       await UrlService.syncUserLinks(links, cleanUsername);
     }
 
-    const userLinks = await UrlService.getRecentUrls({ limit: 50, username: cleanUsername });
+    const result = await UrlService.getRecentUrls({ limit: 50, username: cleanUsername });
     res.status(200).json({
       success: true,
-      data: userLinks,
+      data: result.urls || result,
     });
   } catch (error) {
     next(error);

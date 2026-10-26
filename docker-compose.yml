@@ -36,6 +36,9 @@ services:
       RLAAS_API_KEY: ${RLAAS_API_KEY:-rlaas_bd7a5b1d6acf6429_da3ccbffd4a2443e126159f65c71821954f2c20c}
       RLAAS_PROJECT_ID: ${RLAAS_PROJECT_ID:-b5ae36d8-6e98-418b-8698-1fa41efbba1f}
       RLAAS_ENABLED: ${RLAAS_ENABLED:-true}
+      GITHUB_OWNER: ${GITHUB_OWNER:-rarestpreet}
+      GITHUB_REPO: ${GITHUB_REPO:-shawty-url-shortner-extension}
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

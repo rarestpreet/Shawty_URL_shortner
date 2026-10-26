@@ -124,10 +124,6 @@ class GithubService {
       ]);
 
       const newSet = new Set();
-      // Add repository owner automatically
-      if (config.githubOwner) {
-        newSet.add(config.githubOwner.trim().toLowerCase());
-      }
       for (const login of stargazers) {
         newSet.add(login);
       }
@@ -149,22 +145,20 @@ class GithubService {
    * @returns {Promise<{ verified: boolean, username: string, reason?: string, repoUrl: string }>}
    */
   async verifyUser(username) {
+    const repoUrl = config.githubOwner && config.githubRepo
+      ? `https://github.com/${config.githubOwner}/${config.githubRepo}`
+      : 'https://github.com';
+
     if (!username || typeof username !== 'string') {
       return {
         verified: false,
         username: '',
         reason: 'Missing username',
-        repoUrl: `https://github.com/${config.githubOwner}/${config.githubRepo}`,
+        repoUrl,
       };
     }
 
     const cleanUsername = username.trim().toLowerCase();
-    const repoUrl = `https://github.com/${config.githubOwner}/${config.githubRepo}`;
-
-    // Always allow repo owner
-    if (config.githubOwner && cleanUsername === config.githubOwner.toLowerCase()) {
-      return { verified: true, username: cleanUsername, repoUrl };
-    }
 
     // Check existing cache first
     const now = Date.now();
@@ -182,7 +176,8 @@ class GithubService {
     return {
       verified: false,
       username: cleanUsername,
-      reason: `GitHub user @${cleanUsername} has not starred or forked the repository yet.`,
+      reason: `
+      GitHub user @${cleanUsername} has not starred or forked the repository yet.`,
       repoUrl,
     };
   }
