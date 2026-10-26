@@ -83,7 +83,12 @@ if (process.env.NODE_ENV !== 'test') {
 
 // Serve static frontend assets
 const publicPath = path.resolve(__dirname, '../public');
-app.use(express.static(publicPath));
+app.use(
+  express.static(publicPath, {
+    maxAge: process.env.NODE_ENV === 'production' ? '1d' : 0,
+    etag: true,
+  })
+);
 
 // API routes
 app.use('/api/health', healthRoutes);
