@@ -89,7 +89,7 @@ body::before {
   content: '';
   position: fixed;
   inset: 0;
-  background-image: url('/bg-art.png');
+  background-image: url('/bg-art.webp');
   background-size: cover;
   background-position: center top;
   background-repeat: no-repeat;
@@ -139,9 +139,10 @@ body::before {
 }
 
 .nav-container {
-  max-width: 1380px;
+  width: 95%;
+  max-width: 1560px;
   margin: 0 auto;
-  padding: 0.85rem 1.25rem;
+  padding: 0.85rem 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -342,9 +343,10 @@ body::before {
    ========================================================================== */
 
 .container {
-  max-width: 1380px;
+  width: 95%;
+  max-width: 1560px;
   margin: 0 auto;
-  padding: 2rem 1.25rem 4.5rem;
+  padding: 2rem 1rem 4.5rem;
 }
 
 .hero-section {
@@ -1008,9 +1010,10 @@ tr:hover td {
 }
 
 .footer-container {
-  max-width: 1380px;
+  width: 95%;
+  max-width: 1560px;
   margin: 0 auto;
-  padding: 0 1.25rem;
+  padding: 0 1rem;
 }
 
 .footer-top {
@@ -1235,11 +1238,19 @@ tr:hover td {
 .user-profile-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.75rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 9999px;
+  gap: 0.65rem;
+  padding: 0.45rem 0.75rem;
+  min-height: 35px;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-sm);
+  transition: all 0.2s ease;
+}
+
+.user-profile-badge:hover {
+  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .user-pill-name {
@@ -1247,21 +1258,33 @@ tr:hover td {
   font-family: var(--font-mono);
   color: #60a5fa;
   font-weight: 500;
+  line-height: 1;
 }
 
 .btn-logout-header {
-  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: transparent;
   border: none;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  cursor: pointer;
-  padding: 0.2rem 0.4rem;
   border-radius: 4px;
-  transition: color 0.15s ease;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
 }
 
 .btn-logout-header:hover {
   color: #ef4444;
+  background: rgba(239, 68, 68, 0.15);
+  transform: scale(1.1);
+}
+
+.btn-logout-header svg {
+  stroke: currentColor;
 }
 
 /* Modal Backdrop */
@@ -1285,11 +1308,11 @@ tr:hover td {
 .modal-dialog {
   background: #121214;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-lg);
-  max-width: 480px;
+  border-radius: 16px;
+  max-width: 580px;
   width: 100%;
-  padding: 1.75rem;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+  padding: 2.25rem 2.5rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
   animation: modalScale 0.2s ease-out forwards;
 }
 
@@ -1297,25 +1320,27 @@ tr:hover td {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
 }
 
 .modal-title-group h3 {
-  font-size: 1.35rem;
+  font-size: 1.65rem;
   color: #ffffff;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.35rem;
+  font-weight: 700;
 }
 
 .modal-subtitle {
-  font-size: 0.85rem;
+  font-size: 1rem;
   color: var(--text-muted);
+  line-height: 1.5;
 }
 
 .modal-close-btn {
   background: none;
   border: none;
   color: var(--text-muted);
-  font-size: 1.75rem;
+  font-size: 2rem;
   cursor: pointer;
   line-height: 1;
   padding: 0 0.3rem;
@@ -1332,15 +1357,15 @@ tr:hover td {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-sm);
-  padding: 0.25rem;
-  margin-bottom: 1.25rem;
-  gap: 0.25rem;
+  padding: 0.3rem;
+  margin-bottom: 1.5rem;
+  gap: 0.35rem;
 }
 
 .modal-tab-btn {
   flex: 1;
-  padding: 0.55rem;
-  font-size: 0.85rem;
+  padding: 0.65rem;
+  font-size: 0.95rem;
   font-weight: 500;
   background: none;
   border: none;
@@ -1357,106 +1382,128 @@ tr:hover td {
 
 .modal-label {
   display: block;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  margin-bottom: 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #e4e4e7;
+  margin-bottom: 0.5rem;
 }
 
 .modal-input {
   width: 100%;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-sm);
-  padding: 0.75rem 1rem;
-  font-size: 0.92rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 0.85rem 1.15rem;
+  font-size: 1.05rem;
   color: #ffffff;
   outline: none;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .modal-input:focus {
   border-color: #60a5fa;
-  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.15);
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2);
+}
+
+.modal-hint {
+  display: block;
+  font-size: 0.88rem;
+  color: #a1a1aa;
+  margin-top: 0.55rem;
+  line-height: 1.5;
+}
+
+.modal-hint a {
+  color: #60a5fa;
+  text-decoration: underline;
+}
+
+.modal-hint a:hover {
+  color: #93c5fd;
 }
 
 .modal-submit-btn {
   width: 100%;
   justify-content: center;
-  padding: 0.75rem 1rem;
-  margin-top: 0.5rem;
+  padding: 0.9rem 1.25rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-top: 0.85rem;
+  border-radius: 8px;
 }
 
 .modal-error {
-  margin-top: 0.75rem;
-  padding: 0.6rem 0.8rem;
-  border-radius: 6px;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.25);
+  margin-top: 0.85rem;
+  padding: 0.8rem 1rem;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
   color: #fca5a5;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
 }
 
 /* Informative & Warning Cards */
 .auth-info-card {
-  margin-top: 0.8rem;
-  padding: 0.65rem 0.85rem;
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
   background: rgba(59, 130, 246, 0.08);
   border: 1px solid rgba(59, 130, 246, 0.2);
   border-radius: 8px;
 }
 
 .auth-info-text {
-  font-size: 0.78rem;
+  font-size: 0.88rem;
   color: #93c5fd;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .auth-warning-card {
-  margin-top: 0.6rem;
-  padding: 0.65rem 0.85rem;
+  margin-top: 0.75rem;
+  padding: 0.8rem 1rem;
   background: rgba(245, 158, 11, 0.08);
   border: 1px solid rgba(245, 158, 11, 0.25);
   border-radius: 8px;
 }
 
 .auth-warning-text {
-  font-size: 0.78rem;
+  font-size: 0.88rem;
   color: #fcd34d;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 /* Extension Alternative Banner */
 .modal-extension-banner {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 .ext-banner-tag {
   display: inline-block;
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 600;
   text-transform: uppercase;
   color: #34d399;
-  letter-spacing: 0.04em;
-  margin-bottom: 0.2rem;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.35rem;
 }
 
 .ext-banner-content h4 {
-  font-size: 0.92rem;
+  font-size: 1.08rem;
   color: #ffffff;
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
 }
 
 .ext-banner-content p {
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   color: var(--text-muted);
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .btn-ext-banner {
@@ -1464,10 +1511,10 @@ tr:hover td {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #ffffff;
-  padding: 0.55rem 0.85rem;
+  padding: 0.65rem 1.15rem;
   border-radius: 8px;
-  font-size: 0.8rem;
-  font-weight: 500;
+  font-size: 0.92rem;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -1520,4 +1567,104 @@ tr:hover td {
     transform: scale(1);
   }
 }
+
+/* Connect Email Round Icon Button inside Username Component */
+.btn-connect-email {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  flex-shrink: 0;
+}
+
+.btn-connect-email:hover {
+  background: rgba(239, 68, 68, 0.3);
+  border-color: rgba(239, 68, 68, 0.7);
+  color: #ffffff;
+  transform: scale(1.12);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.35);
+}
+
+.btn-connect-email svg {
+  stroke: currentColor;
+  width: 12px;
+  height: 12px;
+}
+
+/* Offset Pagination Controls */
+.pagination-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 1.25rem;
+  padding: 1rem 0 0.25rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  user-select: none;
+}
+
+.pagination-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
+  transform: translateY(-1px);
+}
+
+.pagination-btn.active {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+}
+
+.pagination-btn.active:hover {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+  transform: none;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.pagination-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 34px;
+  color: var(--text-subtle);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
 

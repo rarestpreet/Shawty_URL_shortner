@@ -30,23 +30,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Auth Header Elements
   const btnOpenAuth = document.getElementById('btn-open-auth');
+  const btnConnectEmail = document.getElementById('btn-connect-email');
   const userProfileBadge = document.getElementById('user-profile-badge');
   const headerUsername = document.getElementById('header-username');
   const btnHeaderLogout = document.getElementById('btn-header-logout');
 
-  // Auth Modal Elements
+  // Auth Modal Elements (Sign In only)
   const authModal = document.getElementById('auth-modal');
   const btnCloseAuthModal = document.getElementById('btn-close-auth-modal');
-  const tabLoginBtn = document.getElementById('tab-login-btn');
-  const tabRegisterBtn = document.getElementById('tab-register-btn');
   const loginForm = document.getElementById('login-form');
-  const registerForm = document.getElementById('register-form');
   const loginUsernameInput = document.getElementById('login-username');
-  const registerUsernameInput = document.getElementById('register-username');
-  const registerEmailInput = document.getElementById('register-email');
   const loginError = document.getElementById('login-error');
-  const registerError = document.getElementById('register-error');
   const btnModalInstallExt = document.getElementById('btn-modal-install-ext');
+
+  // Email Modal Elements
+  const emailModal = document.getElementById('email-modal');
+  const btnCloseEmailModal = document.getElementById('btn-close-email-modal');
+  const emailForm = document.getElementById('email-form');
+  const emailInput = document.getElementById('email-input');
+  const emailError = document.getElementById('email-error');
+
+  // Pagination Element
+  const recentPagination = document.getElementById('recent-pagination');
 
   // QR Modal Elements
   const qrModal = document.getElementById('qr-modal');
@@ -62,6 +67,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentUser = null;
   let pendingUrlToShorten = null;
   let cachedRecentLinks = [];
+  let recentLinksPage = 1;
+  const recentLinksLimit = 5;
 
   // Toast Helper
   function showToast(message, isError = false) {
@@ -117,28 +124,40 @@ document.addEventListener('DOMContentLoaded', () => {
     await loadRecentUrls();
   }
 
-  // Update Header UI based on login state
+  // Update Header UI based on login state (connect email strictly requires active session token)
   function updateAuthHeaderUI() {
     if (!btnOpenAuth || !userProfileBadge) return;
-    if (currentUser) {
+    const sessionToken = localStorage.getItem('shawty_session') || currentUser?.sessionToken;
+    const isAuthWithToken = Boolean(currentUser && sessionToken);
+
+    if (isAuthWithToken) {
       btnOpenAuth.classList.add('hidden');
       userProfileBadge.classList.remove('hidden');
       if (headerUsername) headerUsername.textContent = `@${currentUser.username}`;
+
+      // Render connect email button ONLY for authenticated users with session token, and only if email_connected is false
+      if (btnConnectEmail) {
+        if (!currentUser.email_connected) {
+          btnConnectEmail.classList.remove('hidden');
+        } else {
+          btnConnectEmail.classList.add('hidden');
+        }
+      }
     } else {
       btnOpenAuth.classList.remove('hidden');
       userProfileBadge.classList.add('hidden');
+      if (btnConnectEmail) {
+        btnConnectEmail.classList.add('hidden');
+      }
     }
   }
 
   // Open Auth Modal
-  function openAuthModal(mode = 'login') {
+  function openAuthModal() {
     if (!authModal) return;
     authModal.classList.remove('hidden');
-    if (mode === 'register') {
-      tabRegisterBtn.click();
-    } else {
-      tabLoginBtn.click();
-    }
+    if (loginError) loginError.classList.add('hidden');
+    if (loginUsernameInput) loginUsernameInput.focus();
   }
 
   // Close Auth Modal
@@ -146,7 +165,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!authModal) return;
     authModal.classList.add('hidden');
     if (loginError) loginError.classList.add('hidden');
-    if (registerError) registerError.classList.add('hidden');
+  }
+
+  // Open Email Modal
+  function openEmailModal() {
+    if (!emailModal) return;
+    emailModal.classList.remove('hidden');
+    if (emailError) emailError.classList.add('hidden');
+    if (emailInput) {
+      emailInput.value = currentUser?.email || '';
+      emailInput.focus();
+    }
+  }
+
+  // Close Email Modal
+  function closeEmailModal() {
+    if (!emailModal) return;
+    emailModal.classList.add('hidden');
+    if (emailError) emailError.classList.add('hidden');
   }
 
 
@@ -229,7 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
       resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
       showToast('🎉 Link shortened successfully!');
-      loadRecentUrls();
+      loadRecentUrls(1);
     } catch (err) {
       showToast(err.message, true);
     } finally {
@@ -259,8 +295,69 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Load Recent URLs (Clickable original URL & QR Reveal - Authenticated only)
-  async function loadRecentUrls() {
+  // Render Numbered Offset Pagination Controls
+  function renderPaginationControls(pagination) {
+    if (!recentPagination) return;
+    if (!pagination || pagination.totalPages <= 1) {
+      recentPagination.classList.add('hidden');
+      recentPagination.innerHTML = '';
+      return;
+    }
+
+    recentPagination.classList.remove('hidden');
+
+    const { page, totalPages } = pagination;
+    const buttons = [];
+
+    // Previous Button
+    const prevDisabled = page <= 1 ? 'disabled' : '';
+    buttons.push(`<button type="button" class="pagination-btn" data-page="${page - 1}" ${prevDisabled}>&larr; Prev</button>`);
+
+    // Numbered Pages array with sliding window / ellipsis
+    const pages = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (page > 3) pages.push('...');
+      const start = Math.max(2, page - 1);
+      const end = Math.min(totalPages - 1, page + 1);
+      for (let i = start; i <= end; i++) {
+        if (!pages.includes(i)) pages.push(i);
+      }
+      if (page < totalPages - 2) pages.push('...');
+      if (!pages.includes(totalPages)) pages.push(totalPages);
+    }
+
+    pages.forEach((p) => {
+      if (p === '...') {
+        buttons.push(`<span class="pagination-ellipsis">&hellip;</span>`);
+      } else {
+        const isActive = p === page ? 'active' : '';
+        buttons.push(`<button type="button" class="pagination-btn ${isActive}" data-page="${p}">${p}</button>`);
+      }
+    });
+
+    // Next Button
+    const nextDisabled = page >= totalPages ? 'disabled' : '';
+    buttons.push(`<button type="button" class="pagination-btn" data-page="${page + 1}" ${nextDisabled}>Next &rarr;</button>`);
+
+    recentPagination.innerHTML = buttons.join('');
+
+    recentPagination.querySelectorAll('.pagination-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        const targetPage = parseInt(btn.getAttribute('data-page'), 10);
+        if (targetPage && targetPage !== page) {
+          loadRecentUrls(targetPage);
+        }
+      });
+    });
+  }
+
+  // Load Recent URLs (Clickable original URL & QR Reveal - Authenticated only, Offset paginated)
+  async function loadRecentUrls(page = recentLinksPage) {
+    recentLinksPage = page;
     if (!currentUser) {
       recentTableBody.innerHTML = `
         <tr>
@@ -270,15 +367,19 @@ document.addEventListener('DOMContentLoaded', () => {
         </tr>
       `;
       cachedRecentLinks = [];
+      if (recentPagination) {
+        recentPagination.classList.add('hidden');
+        recentPagination.innerHTML = '';
+      }
       const promptBtn = document.getElementById('prompt-login-table-btn');
       if (promptBtn) {
-        promptBtn.addEventListener('click', () => openAuthModal('login'));
+        promptBtn.addEventListener('click', () => openAuthModal());
       }
       return;
     }
 
     try {
-      const url = `/api/urls?limit=5&username=${encodeURIComponent(currentUser.username)}`;
+      const url = `/api/urls?limit=${recentLinksLimit}&page=${page}&username=${encodeURIComponent(currentUser.username)}`;
       const res = await fetch(url, { headers: getAuthHeaders() });
       const body = await res.json();
       if (!res.ok || !body.data || body.data.length === 0) {
@@ -288,6 +389,10 @@ document.addEventListener('DOMContentLoaded', () => {
           </tr>
         `;
         cachedRecentLinks = [];
+        if (recentPagination) {
+          recentPagination.classList.add('hidden');
+          recentPagination.innerHTML = '';
+        }
         return;
       }
 
@@ -347,6 +452,9 @@ document.addEventListener('DOMContentLoaded', () => {
           openQrModal(code);
         });
       });
+
+      // Render offset numbered pagination
+      renderPaginationControls(body.pagination);
     } catch {}
   }
 
@@ -470,7 +578,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Auth Modal Controls
   if (btnOpenAuth) {
-    btnOpenAuth.addEventListener('click', () => openAuthModal('login'));
+    btnOpenAuth.addEventListener('click', () => openAuthModal());
   }
 
   if (btnCloseAuthModal) {
@@ -483,27 +591,63 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Tab switching inside Auth Modal
-  if (tabLoginBtn && tabRegisterBtn) {
-    tabLoginBtn.addEventListener('click', () => {
-      tabLoginBtn.classList.add('active');
-      tabRegisterBtn.classList.remove('active');
-      loginForm.classList.remove('hidden');
-      registerForm.classList.add('hidden');
-    });
-
-    tabRegisterBtn.addEventListener('click', () => {
-      tabRegisterBtn.classList.add('active');
-      tabLoginBtn.classList.remove('active');
-      registerForm.classList.remove('hidden');
-      loginForm.classList.add('hidden');
-    });
-  }
-
   // Extension Alternative button inside modal
   if (btnModalInstallExt) {
     btnModalInstallExt.addEventListener('click', () => {
       closeAuthModal();
+    });
+  }
+
+  // Connect Email Modal Controls
+  if (btnConnectEmail) {
+    btnConnectEmail.addEventListener('click', openEmailModal);
+  }
+
+  if (btnCloseEmailModal) {
+    btnCloseEmailModal.addEventListener('click', closeEmailModal);
+  }
+
+  if (emailModal) {
+    emailModal.addEventListener('click', (e) => {
+      if (e.target === emailModal) closeEmailModal();
+    });
+  }
+
+  // Connect Email Form Submission
+  if (emailForm) {
+    emailForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = emailInput.value.trim().toLowerCase();
+      if (!email) return;
+
+      if (emailError) emailError.classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/auth/connect-email', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ email }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to connect email');
+        }
+
+        if (currentUser) {
+          currentUser.email = data.user.email;
+          currentUser.email_connected = true;
+        }
+
+        updateAuthHeaderUI();
+        closeEmailModal();
+        showToast('Email connected successfully!');
+      } catch (err) {
+        if (emailError) {
+          emailError.textContent = err.message;
+          emailError.classList.remove('hidden');
+        }
+      }
     });
   }
 
@@ -536,7 +680,7 @@ document.addEventListener('DOMContentLoaded', () => {
         updateAuthHeaderUI();
         closeAuthModal();
         showToast(`Welcome back, @${currentUser.username}!`);
-        loadRecentUrls();
+        loadRecentUrls(1);
 
         // If user was trying to shorten a link before being prompted, proceed!
         if (pendingUrlToShorten) {
@@ -548,54 +692,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (loginError) {
           loginError.textContent = err.message;
           loginError.classList.remove('hidden');
-        }
-      }
-    });
-  }
-
-  // Sign Up / Register Form Submission
-  if (registerForm) {
-    registerForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const username = registerUsernameInput.value.trim().toLowerCase();
-      const email = registerEmailInput.value.trim().toLowerCase();
-
-      if (!username || !email) return;
-
-      if (registerError) registerError.classList.add('hidden');
-
-      try {
-        const res = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, email }),
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || 'Registration failed');
-        }
-
-        if (data.sessionToken) {
-          localStorage.setItem('shawty_session', data.sessionToken);
-        }
-
-        currentUser = data.user;
-        updateAuthHeaderUI();
-        closeAuthModal();
-        showToast(`Account created! Welcome, @${currentUser.username}!`);
-        loadRecentUrls();
-
-        // If user was trying to shorten a link before registering, proceed!
-        if (pendingUrlToShorten) {
-          urlInput.value = pendingUrlToShorten;
-          pendingUrlToShorten = null;
-          submitBtn.click();
-        }
-      } catch (err) {
-        if (registerError) {
-          registerError.textContent = err.message;
-          registerError.classList.remove('hidden');
         }
       }
     });
@@ -615,15 +711,13 @@ document.addEventListener('DOMContentLoaded', () => {
       currentUser = null;
       updateAuthHeaderUI();
       showToast('Signed out successfully');
-      loadRecentUrls();
+      loadRecentUrls(1);
     });
   }
 
-  // Support URL hashes (e.g. #signup or #login from extension)
-  if (window.location.hash === '#signup') {
-    openAuthModal('register');
-  } else if (window.location.hash === '#login') {
-    openAuthModal('login');
+  // Support URL hashes (e.g. #login from extension or external links)
+  if (window.location.hash === '#login') {
+    openAuthModal();
   }
 
   // Initial runs: verify user auth state and render recent links

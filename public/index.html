@@ -6,8 +6,9 @@
   <title>Shawty | Fast, Minimalist In-Memory URL Shortener</title>
   <meta name="description" content="Shawty - High-performance URL shortener with in-memory caching, rolling 3-day expiration, and automatic copy-detection Chrome extension.">
   <link rel="stylesheet" href="./css/style.css">
-  <link rel="icon" type="image/png" href="/shawty_logo.png?v=3">
-  <link rel="apple-touch-icon" href="/shawty_logo.png?v=3">
+  <link rel="icon" type="image/webp" href="/shawty_logo.webp">
+  <link rel="icon" type="image/png" href="/shawty_logo.png">
+  <link rel="apple-touch-icon" href="/shawty_logo.webp">
 </head>
 <body>
   <!-- Top Navigation Bar -->
@@ -15,14 +16,14 @@
     <div class="nav-container">
       <div class="nav-left">
         <a href="/" class="brand-link">
-          <img src="/shawty_logo.png?v=3" alt="Shawty Logo" class="brand-logo-nav">
+          <img src="/shawty_logo.webp" alt="Shawty Logo" class="brand-logo-nav" width="28" height="28" decoding="async">
           <span class="brand-title">Shawty</span>
           <span class="nav-badge-pill">v1.0</span>
         </a>
       </div>
 
       <div class="nav-right">
-        <!-- User Account Status / Sign In Button -->
+        <!-- User Account Status / Sign In / Connect Email Button -->
         <div id="auth-header-container" class="auth-header-container">
           <button type="button" id="btn-open-auth" class="btn-auth-header">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -32,8 +33,20 @@
             <span>Sign In</span>
           </button>
           <div id="user-profile-badge" class="user-profile-badge hidden">
+            <button type="button" id="btn-connect-email" class="btn-connect-email hidden" title="Connect Email" aria-label="Connect Email">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+            </button>
             <span class="user-pill-name" id="header-username">@user</span>
-            <button type="button" id="btn-header-logout" class="btn-logout-header" title="Sign Out">Sign Out</button>
+            <button type="button" id="btn-header-logout" class="btn-logout-header" title="Sign Out" aria-label="Sign Out">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+            </button>
           </div>
         </div>
 
@@ -52,7 +65,7 @@
           </a>
           <div class="ext-tooltip">
             <div class="ext-tooltip-title">Shawty for Chrome</div>
-            <p class="ext-tooltip-desc">Auto-detects and shortens long URLs directly from copy events and clipboard without switching tabs.</p>
+            <p class="ext-tooltip-desc">Auto-detects and shortens long URLs directly from copy events without switching tabs.</p>
           </div>
         </div>
       </div>
@@ -82,7 +95,7 @@
             </svg>
           </div>
           <h3>Automatic Copy Interception</h3>
-          <p>The companion Chrome extension listens for webpage copy events and watches the clipboard, instantly offering to shorten URLs without switching tabs.</p>
+          <p>The companion Chrome extension listens for webpage copy events, instantly offering to shorten URLs without switching tabs.</p>
         </div>
 
         <div class="feature-card">
@@ -244,6 +257,8 @@
               </tbody>
             </table>
           </div>
+          <!-- Pagination controls beneath the list of url -->
+          <div id="recent-pagination" class="pagination-container hidden"></div>
         </div>
 
         <!-- Lookup Tab Content -->
@@ -271,7 +286,7 @@
         </div>
         <h3 class="extension-spotlight-title">Never Paste a Link Manually Again</h3>
         <p class="extension-spotlight-desc">
-          Copy any long URL on any website. Shawty automatically detects it, verifies validity, deduplicates, and provides a ready-to-copy short link via desktop notification and popup badge. No clipboard hijacking — you explicitly choose when to copy.
+          Copy any long URL on any website. Shawty automatically detects it, verifies validity, deduplicates, and provides a ready-to-copy short link via desktop notification and popup badge.
         </p>
         <div class="extension-spotlight-actions">
           <a href="https://github.com/rarestpreet/shawty-url-shortner-extension.git" target="_blank" rel="noopener noreferrer" class="btn-primary btn-ext-cta">
@@ -294,7 +309,7 @@
       <div class="footer-top">
         <div class="footer-brand">
           <div class="brand-link">
-            <img src="/shawty_logo.png?v=3" alt="Shawty Logo" class="brand-logo-footer">
+            <img src="/shawty_logo.webp" alt="Shawty Logo" class="brand-logo-footer" width="28" height="28" loading="lazy" decoding="async">
             <span class="brand-title">Shawty</span>
           </div>
           <p class="footer-tagline">Minimalist, ultra-fast URL shortener with automated browser extension detection and rolling expiration.</p>
@@ -324,69 +339,64 @@
     <span id="toast-message">Message</span>
   </div>
 
-  <!-- Authentication Modal (Sign In / Register / Extension Alternative) -->
+  <!-- Authentication Modal (Sign In with Username / Extension Alternative) -->
   <div id="auth-modal" class="modal-backdrop hidden" aria-modal="true" role="dialog">
     <div class="modal-dialog">
       <div class="modal-header">
         <div class="modal-title-group">
           <h3 id="auth-modal-title">Sign In with GitHub</h3>
-          <p class="modal-subtitle">Use your GitHub username. Cloud accounts require starring or/and forking the repository.</p>
+          <p class="modal-subtitle">Use your GitHub username to access your dashboard and sync links.</p>
         </div>
         <button type="button" id="btn-close-auth-modal" class="modal-close-btn" aria-label="Close modal">&times;</button>
       </div>
 
-      <!-- Segmented Auth Tabs -->
-      <div class="modal-tabs">
-        <button type="button" class="modal-tab-btn active" id="tab-login-btn">Sign In</button>
-        <button type="button" class="modal-tab-btn" id="tab-register-btn">Create Account</button>
-      </div>
-
-      <!-- Login Tab Panel -->
+      <!-- Login Form Panel -->
       <form id="login-form" class="auth-form-panel">
-        <div class="form-group" style="margin-bottom: 1rem;">
+        <div class="form-group" style="margin-bottom: 1.4rem;">
           <label for="login-username" class="modal-label">GitHub Username</label>
-          <input type="text" id="login-username" class="modal-input" placeholder="e.g. rarestpreet" required autocomplete="username">
-          <div style="font-size: 0.73rem; color: #a1a1aa; margin-top: 0.4rem;">
-            Requires starring or forking <a href="https://github.com/rarestpreet/Shawty_URL_shortner" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: underline;">rarestpreet/Shawty_URL_shortner</a> on GitHub.
+          <input type="text" id="login-username" class="modal-input" placeholder="e.g. your_github_username" required autocomplete="username">
+          <div class="modal-hint">
+            Requires starring or forking <a href="https://github.com/rarestpreet/shawty-url-shortner-extension" target="_blank" rel="noopener noreferrer">rarestpreet/shawty-url-shortner-extension</a> on GitHub.
           </div>
         </div>
         <button type="submit" id="btn-submit-login" class="btn-primary modal-submit-btn">Sign In</button>
         <div id="login-error" class="modal-error hidden"></div>
       </form>
 
-      <!-- Register Tab Panel -->
-      <form id="register-form" class="auth-form-panel hidden">
-        <div class="form-group" style="margin-bottom: 0.8rem;">
-          <label for="register-username" class="modal-label">GitHub Username</label>
-          <input type="text" id="register-username" class="modal-input" placeholder="Your exact GitHub username" required autocomplete="username" minlength="1" maxlength="39">
-        </div>
-        <div class="form-group" style="margin-bottom: 0.8rem;">
-          <label for="register-email" class="modal-label">Email Address</label>
-          <input type="email" id="register-email" class="modal-input" placeholder="yourname@example.com" required autocomplete="email">
-          <small style="display: block; font-size: 0.72rem; color: #a1a1aa; margin-top: 0.35rem; line-height: 1.4;">
-            Collected strictly for future contacting purposes (new project developments, announcements, and updates).
-          </small>
-        </div>
-
-        <div class="auth-info-card">
-          <p class="auth-info-text">
-            <strong>⭐ GitHub Requirement:</strong> To create an account and sync links, you must star or fork <a href="https://github.com/rarestpreet/Shawty_URL_shortner" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: underline;">rarestpreet/Shawty_URL_shortner</a> on GitHub.
-          </p>
-        </div>
-
-        <button type="submit" id="btn-submit-register" class="btn-primary modal-submit-btn">Create Account</button>
-        <div id="register-error" class="modal-error hidden"></div>
-      </form>
-
       <!-- Extension Alternative Callout -->
       <div class="modal-extension-banner">
         <div class="ext-banner-content">
           <div class="ext-banner-tag">No Account Required</div>
-          <h4>Prefer not to create an account?</h4>
-          <p>Install the <strong>Shawty Chrome Extension</strong> to shorten links directly using local storage without creating an account!</p>
+          <h4>Prefer not to sign in?</h4>
+          <p>Install the <strong>Shawty Chrome Extension</strong> to shorten links directly using local storage without signing in!</p>
         </div>
         <a href="https://github.com/rarestpreet/shawty-url-shortner-extension.git" target="_blank" rel="noopener noreferrer" id="btn-modal-install-ext" class="btn-ext-banner" style="display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">Get Extension</a>
       </div>
+    </div>
+  </div>
+
+  <!-- Connect Email Modal -->
+  <div id="email-modal" class="modal-backdrop hidden" aria-modal="true" role="dialog">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3>Connect Your Email</h3>
+          <p class="modal-subtitle">Add your email address for project announcements, updates, and contacting.</p>
+        </div>
+        <button type="button" id="btn-close-email-modal" class="modal-close-btn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="email-form" class="auth-form-panel">
+        <div class="form-group" style="margin-bottom: 1.2rem;">
+          <label for="email-input" class="modal-label">Email Address</label>
+          <input type="email" id="email-input" class="modal-input" placeholder="e.g. yourname@example.com" required autocomplete="email">
+          <span class="modal-hint">
+            No verification required. Stored with your account for announcements and notifications.
+          </span>
+        </div>
+        <button type="submit" id="btn-submit-email" class="btn-primary modal-submit-btn">Connect Email</button>
+        <div id="email-error" class="modal-error hidden"></div>
+      </form>
     </div>
   </div>
 
