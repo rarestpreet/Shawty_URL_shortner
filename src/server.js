@@ -18,6 +18,7 @@ const server = app.listen(config.port, () => {
   logger.info(`⚙️  Environment: ${config.nodeEnv}`);
   logger.info(`🍃 MongoDB: ${logger.sanitizeUri(config.mongodbUri)}`);
   logger.info('⚡ Cache: In-Memory Engine with Background Sync');
+  logger.info(`🛡️  RLaaS: ${config.rlaasEnabled ? config.rlaasUrl : 'DISABLED'} (Project: ${config.rlaasProjectId || 'none'})`);
   logger.info('===============================================');
 });
 

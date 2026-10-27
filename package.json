@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "build": "node --check src/server.js && node --check src/app.js",
     "test": "node --test test/*.test.js",
     "test:k6:collision": "k6 run k6/01-collision-test.js",
     "test:k6:write": "k6 run k6/02-write-load-test.js",
