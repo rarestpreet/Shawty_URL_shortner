@@ -168,7 +168,7 @@ export async function connectEmail(req, res, next) {
           email_connected: true,
         },
       },
-      { new: true, upsert: true }
+      { returnDocument: 'after', upsert: true }
     );
 
     // Update in-memory session if active

@@ -318,7 +318,7 @@ export class UrlService {
                 createdBy: cleanUsername,
               },
             },
-            { upsert: true, new: true }
+            { upsert: true, returnDocument: 'after' }
           );
         } else {
           await Url.updateOne(

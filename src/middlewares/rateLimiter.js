@@ -72,10 +72,10 @@ function resolveUserId(req, res) {
 /**
  * Creates an RLaaS Rate Limiting Middleware for a designated route category ('shorten' | 'redirect').
  * Matches the exact RLaaS dashboard policies:
- * - user_shorten:   '/user/shorten'   (30 req/1m by USER_ID + ENDPOINT)
- * - guest_shorten:  '/guest/shorten'  (10 req/1m by USER_ID + ENDPOINT + IP)
- * - user_redirect:  '/user/redirect'  (100 req/1m by USER_ID + ENDPOINT)
- * - guest_redirect: '/redirect'       (30 req/1m by USER_ID + ENDPOINT + IP)
+ * - guest_redirect: '/guest/redirect' (10 req/1m by USER_ID + ENDPOINT + IP)
+ * - guest_shorten:  '/guest/shorten'  (5 req/1m by USER_ID + ENDPOINT + IP)
+ * - user_shorten:   '/user/shorten'   (10 req/1m by USER_ID + ENDPOINT)
+ * - user_redirect:  '/user/redirect'  (20 req/1m by USER_ID + ENDPOINT)
  *
  * @param {'shorten' | 'redirect'} routeType - Category of route
  */
@@ -180,12 +180,17 @@ export function createRlaasRateLimiter(routeType = 'shorten') {
         });
       }
 
-      // If unexpected non-200 response from RLaaS (e.g. 401 Unauthorized, 404 Endpoint Not Found, 500)
-      if (response.status !== 200) {
-        logger.warn(
-          `[RLaaS] Non-OK response HTTP ${response.status} from ${config.rlaasUrl}/v1/check for policy '${endpoint}': ${JSON.stringify(data)}`
-        );
-      }
+      req.rlaas = {
+        checked: true,
+        endpoint,
+        userId,
+        clientIp,
+        status: response.status,
+        allowed: data.allowed !== false && response.status !== 429,
+        remaining: data.remaining ?? remaining ?? null,
+        limit: data.limit ?? limit ?? null,
+        data,
+      };
 
       // Allowed, continue downstream
       return next();
@@ -206,6 +211,16 @@ export function createRlaasRateLimiter(routeType = 'shorten') {
         const causeAddr = cause.address ? ` at ${cause.address}:${cause.port}` : '';
         errorDetails.push(`cause: [${causeCode || 'UNKNOWN'}] ${causeMsg}${causeAddr}`);
       }
+
+      req.rlaas = {
+        checked: true,
+        endpoint,
+        userId,
+        clientIp,
+        status: 'FAILED',
+        error: err.message,
+        bypassed: true,
+      };
 
       logger.warn(`[RLaaS] Rate limiter check failed (${errorDetails.join(' | ')}). Failing open.`);
       return next();
