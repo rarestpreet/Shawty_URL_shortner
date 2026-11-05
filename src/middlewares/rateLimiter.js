@@ -23,6 +23,14 @@ function resolveUserId(req, res) {
   if (req.user?.username) {
     const cleanUsername = String(req.user.username).trim().toLowerCase();
     req.guestId = null;
+    // Drop any leftover guest identity cookie so it can never be reused for this session
+    if (req.cookies?.shawty_guest_id) {
+      try {
+        res.clearCookie('shawty_guest_id', { path: '/' });
+      } catch {
+        // Ignore if headers already sent
+      }
+    }
     return cleanUsername;
   }
 
@@ -133,6 +141,10 @@ export function createRlaasRateLimiter(routeType = 'shorten') {
       if (retryAfter) res.setHeader('Retry-After', retryAfter);
 
       const data = await response.json().catch(() => ({}));
+
+      logger.info(
+        `[RLaaS] Response for policy '${endpoint}' (userId: ${userId}, ip: ${clientIp}) -> HTTP ${response.status} | headers: ${JSON.stringify({ limit, remaining, reset, retryAfter })} | body: ${JSON.stringify(data)}`
+      );
 
       // If rate limit exceeded (HTTP 429 or allowed === false)
       if (response.status === 429 || data.allowed === false) {

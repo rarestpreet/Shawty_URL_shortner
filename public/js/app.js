@@ -82,23 +82,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Get Auth Headers for API requests
   function getAuthHeaders() {
+    const headers = { 'Content-Type': 'application/json' };
+
+    const token = localStorage.getItem('shawty_session');
+    if (token) {
+      // Authenticated: never send a guest identity
+      headers['Authorization'] = `Bearer ${token}`;
+      return headers;
+    }
+
     let guestId = localStorage.getItem('shawty_guest_id');
     if (!guestId) {
       guestId = `guest_${typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)}`;
       localStorage.setItem('shawty_guest_id', guestId);
     }
-
-    const headers = {
-      'Content-Type': 'application/json',
-      'X-Guest-ID': guestId,
-    };
-
-    const token = localStorage.getItem('shawty_session');
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-
+    headers['X-Guest-ID'] = guestId;
     return headers;
+  }
+
+  // Remove guest identity (localStorage + cookie) once the user authenticates
+  function clearGuestIdentity() {
+    localStorage.removeItem('shawty_guest_id');
+    document.cookie = 'shawty_guest_id=; Max-Age=0; path=/';
   }
 
   // Check Authentication Status
@@ -114,6 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (data.sessionToken) {
           localStorage.setItem('shawty_session', data.sessionToken);
         }
+        clearGuestIdentity();
       } else {
         currentUser = null;
       }
@@ -675,6 +681,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (data.sessionToken) {
           localStorage.setItem('shawty_session', data.sessionToken);
         }
+        clearGuestIdentity();
 
         currentUser = data.user;
         updateAuthHeaderUI();
