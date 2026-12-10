@@ -242,7 +242,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const body = await res.json();
 
       if (!res.ok) {
-        throw new Error(body.error || 'Failed to shorten URL');
+        const failure = new Error(body.error || 'Failed to shorten URL');
+        if (res.status === 429) {
+          const headerSecs = Number(res.headers.get('Retry-After'));
+          failure.retryAfterMs = body.retryAfterMs || (headerSecs > 0 ? headerSecs * 1000 : 0) || body.resetAfterMs || 0;
+        }
+        throw failure;
       }
 
       const item = body.data;
@@ -274,11 +279,37 @@ document.addEventListener('DOMContentLoaded', () => {
       loadRecentUrls(1);
     } catch (err) {
       showToast(err.message, true);
+      if (err.retryAfterMs) startSubmitCooldown(err.retryAfterMs);
     } finally {
-      submitBtn.disabled = false;
-      submitBtn.style.opacity = '1';
+      if (!submitCooldownTimer) {
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = '1';
+      }
     }
   });
+
+  // Disable the submit button with a countdown after a 429 (uses retryAfterMs / Retry-After)
+  let submitCooldownTimer = null;
+  function startSubmitCooldown(ms) {
+    const originalLabel = submitBtn.innerHTML;
+    const endAt = Date.now() + Math.min(ms, 5 * 60 * 1000);
+    submitBtn.disabled = true;
+    submitBtn.style.opacity = '0.7';
+    const tick = () => {
+      const left = Math.ceil((endAt - Date.now()) / 1000);
+      if (left <= 0) {
+        clearInterval(submitCooldownTimer);
+        submitCooldownTimer = null;
+        submitBtn.innerHTML = originalLabel;
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = '1';
+        return;
+      }
+      submitBtn.textContent = `Try again in ${left}s`;
+    };
+    tick();
+    submitCooldownTimer = setInterval(tick, 500);
+  }
 
   // Copy Short Link
   if (copyBtn) {
