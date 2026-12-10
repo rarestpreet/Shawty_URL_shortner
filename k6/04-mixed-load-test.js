@@ -2,6 +2,7 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
 import { generateDiverseUrl } from './utils/url-generator.js';
+import { runMeta, resultFile } from './utils/run-meta.js';
 
 // Custom Metrics
 const totalRequests = new Counter('total_requests');
@@ -189,6 +190,7 @@ export function handleSummary(data) {
   console.log('========================================================\n');
 
   return {
-    stdout: JSON.stringify(data, null, 2),
+    stdout: JSON.stringify({ meta: runMeta(), summary: data }, null, 2),
+    ...resultFile('04-mixed', data),
   };
 }

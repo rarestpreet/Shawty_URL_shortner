@@ -2,6 +2,11 @@ import http from 'k6/http';
 import { check } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
 import { generateDiverseUrl } from './utils/url-generator.js';
+import { runMeta, resultFile } from './utils/run-meta.js';
+
+// Multiply every VU stage target (e.g. VU_SCALE=4 to look for the ceiling on a bigger box).
+const VU_SCALE = parseFloat(__ENV.VU_SCALE || '1');
+const scaleVus = (n) => Math.max(1, Math.round(n * VU_SCALE));
 
 // Custom Metrics
 const totalWrites = new Counter('total_writes');
@@ -14,9 +19,9 @@ export const options = {
       executor: 'ramping-vus',
       startVUs: 5,
       stages: [
-        { duration: '10s', target: 20 }, // Warmup ramp-up
-        { duration: '20s', target: 50 }, // Sustained load
-        { duration: '20s', target: 80 }, // Peak write stress
+        { duration: '10s', target: scaleVus(20) }, // Warmup ramp-up
+        { duration: '20s', target: scaleVus(50) }, // Sustained load
+        { duration: '20s', target: scaleVus(80) }, // Peak write stress
         { duration: '10s', target: 0 },  // Cool down
       ],
       gracefulRampDown: '5s',
@@ -77,6 +82,7 @@ export function handleSummary(data) {
   console.log('========================================================\n');
 
   return {
-    stdout: JSON.stringify(data, null, 2),
+    stdout: JSON.stringify({ meta: runMeta(), summary: data }, null, 2),
+    ...resultFile('02-write', data),
   };
 }

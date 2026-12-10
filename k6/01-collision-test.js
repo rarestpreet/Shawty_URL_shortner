@@ -2,6 +2,7 @@ import http from 'k6/http';
 import { check } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
 import { generateDiverseUrl } from './utils/url-generator.js';
+import { runMeta, resultFile } from './utils/run-meta.js';
 
 // Custom Metrics
 const totalUrls = new Counter('total_urls_tested');
@@ -112,6 +113,7 @@ export function handleSummary(data) {
   console.log('========================================================\n');
 
   return {
-    stdout: JSON.stringify(data, null, 2),
+    stdout: JSON.stringify({ meta: runMeta(), summary: data }, null, 2),
+    ...resultFile('01-collision', data),
   };
 }

@@ -2,6 +2,11 @@ import http from 'k6/http';
 import { check } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
 import { generateDiverseUrl } from './utils/url-generator.js';
+import { runMeta, resultFile } from './utils/run-meta.js';
+
+// Multiply every VU stage target (e.g. VU_SCALE=4 to look for the ceiling on a bigger box).
+const VU_SCALE = parseFloat(__ENV.VU_SCALE || '1');
+const scaleVus = (n) => Math.max(1, Math.round(n * VU_SCALE));
 
 // Custom Metrics
 const totalReads = new Counter('total_reads');
@@ -16,9 +21,9 @@ export const options = {
       executor: 'ramping-vus',
       startVUs: 10,
       stages: [
-        { duration: '10s', target: 30 },  // Warmup
-        { duration: '25s', target: 100 }, // High read throughput
-        { duration: '20s', target: 150 }, // Peak read stress
+        { duration: '10s', target: scaleVus(30) },  // Warmup
+        { duration: '25s', target: scaleVus(100) }, // High read throughput
+        { duration: '20s', target: scaleVus(150) }, // Peak read stress
         { duration: '10s', target: 0 },   // Cool down
       ],
       gracefulRampDown: '5s',
@@ -122,6 +127,7 @@ export function handleSummary(data) {
   console.log('========================================================\n');
 
   return {
-    stdout: JSON.stringify(data, null, 2),
+    stdout: JSON.stringify({ meta: runMeta(), summary: data }, null, 2),
+    ...resultFile('03-read', data),
   };
 }

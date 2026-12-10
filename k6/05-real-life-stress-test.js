@@ -2,6 +2,11 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
 import { generateDiverseUrl } from './utils/url-generator.js';
+import { runMeta, resultFile } from './utils/run-meta.js';
+
+// Multiply every VU stage target (e.g. VU_SCALE=4 to look for the ceiling on a bigger box).
+const VU_SCALE = parseFloat(__ENV.VU_SCALE || '1');
+const scaleVus = (n) => Math.max(1, Math.round(n * VU_SCALE));
 
 // Custom Metrics
 const totalRequests = new Counter('stress_total_requests');
@@ -16,11 +21,11 @@ export const options = {
       executor: 'ramping-vus',
       startVUs: 10,
       stages: [
-        { duration: '15s', target: 50 },  // Normal baseline
-        { duration: '30s', target: 150 }, // Heavy load
-        { duration: '30s', target: 300 }, // Stress phase (pushing limits)
-        { duration: '20s', target: 450 }, // Spike limit test
-        { duration: '20s', target: 50 },  // Recovery phase
+        { duration: '15s', target: scaleVus(50) },  // Normal baseline
+        { duration: '30s', target: scaleVus(150) }, // Heavy load
+        { duration: '30s', target: scaleVus(300) }, // Stress phase (pushing limits)
+        { duration: '20s', target: scaleVus(450) }, // Spike limit test
+        { duration: '20s', target: scaleVus(50) },  // Recovery phase
         { duration: '10s', target: 0 },   // Cool down
       ],
       gracefulRampDown: '10s',
@@ -143,6 +148,7 @@ export function handleSummary(data) {
   console.log('========================================================\n');
 
   return {
-    stdout: JSON.stringify(data, null, 2),
+    stdout: JSON.stringify({ meta: runMeta(), summary: data }, null, 2),
+    ...resultFile('05-stress', data),
   };
 }

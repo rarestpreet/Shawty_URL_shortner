@@ -20,3 +20,5 @@ coverage/
 *.ipr
 .vscode/
 .settings/
+# k6 run output
+k6/results/
