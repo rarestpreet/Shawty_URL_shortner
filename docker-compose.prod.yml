@@ -26,7 +26,7 @@ services:
       NODE_ENV: production
       SERVER_PORT: ${SERVER_PORT:-8080}
       BASE_URL: ${BASE_URL:-http://localhost:8080}
-      MONGODB_URI: mongodb://urlshortner-mongo:27017/urlshortner
+      MONGODB_URI: ${MONGODB_URI:-mongodb://urlshortner-db:27017/urlshortner}
       CACHE_TTL_MS: ${CACHE_TTL_MS:-600000}
       CLICK_FLUSH_INTERVAL_MS: ${CLICK_FLUSH_INTERVAL_MS:-5000}
       MIN_URL_LENGTH: ${MIN_URL_LENGTH:-35}

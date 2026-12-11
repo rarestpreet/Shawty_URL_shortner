@@ -22,3 +22,6 @@ coverage/
 .settings/
 # k6 run output
 k6/results/
+
+# GitHub Actions secret payloads (never commit)
+.deploy-secrets/

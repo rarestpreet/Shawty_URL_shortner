@@ -72,13 +72,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Copy production Compose file
+      - name: Create .env payload from ENV_APP secret
+        env:
+          ENV_APP: ${{ secrets.ENV_APP }}
+        run: |
+          umask 077
+          printf '%s\n' "$ENV_APP" > .env
+          test -s .env || { echo "ENV_APP secret is empty or missing"; exit 1; }
+
+      - name: Upload Compose file and .env payload
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          source: docker-compose.prod.yml
+          source: docker-compose.prod.yml,.env
           target: /tmp/shawty
           overwrite: true
 
@@ -97,19 +105,36 @@ jobs:
             set -eu
 
             APP_DIR=/opt/shawty
-            # Must match the "target" of the scp step above (the file lands in <target>/docker-compose.prod.yml)
+            # Must match the "target" of the scp step above (files land in <target>/<name>)
             UPLOAD_DIR=/tmp/shawty
             IMAGE=ghcr.io/rarestpreet/shawty
 
-            # Ensure APP_DIR exists and install the compose file uploaded by the scp step
-            sudo install -d -m 755 "$APP_DIR"
+            # Always remove secrets from the server when the script ends, whether it succeeded or failed:
+            # the generated .env, the uploaded copy of it, and the registry login.
+            cleanup() {
+              sudo rm -f "$APP_DIR/.env"
+              sudo rm -rf "$UPLOAD_DIR"
+              docker logout ghcr.io >/dev/null 2>&1 || true
+            }
+            trap cleanup EXIT
+
+            # Install the uploaded files into APP_DIR as root
+            sudo mkdir -p "$APP_DIR"
             if [ -f "$UPLOAD_DIR/docker-compose.prod.yml" ]; then
-              sudo install -m 644 "$UPLOAD_DIR/docker-compose.prod.yml" "$APP_DIR/docker-compose.prod.yml"
+              sudo cp "$UPLOAD_DIR/docker-compose.prod.yml" "$APP_DIR/docker-compose.prod.yml"
             fi
             if [ ! -f "$APP_DIR/docker-compose.prod.yml" ]; then
               echo "Error: $APP_DIR/docker-compose.prod.yml is missing (expected upload at $UPLOAD_DIR/docker-compose.prod.yml)."
               exit 1
             fi
+            if [ ! -f "$UPLOAD_DIR/.env" ]; then
+              echo "Error: $UPLOAD_DIR/.env is missing (the ENV_APP upload)."
+              exit 1
+            fi
+            # .env is owned by the deploy user (who runs docker compose) and unreadable by others
+            sudo cp "$UPLOAD_DIR/.env" "$APP_DIR/.env"
+            sudo chown "$(id -un):$(id -gn)" "$APP_DIR/.env"
+            sudo chmod 600 "$APP_DIR/.env"
 
             cd "$APP_DIR"
 
@@ -129,33 +154,19 @@ jobs:
             docker network inspect urlshortner-net >/dev/null 2>&1 || \
               docker network create urlshortner-net
 
-            # Determine existing mongo container name if local database is used
-            MONGO_NAME="urlshortner-mongo"
-            if docker inspect urlshortner-db >/dev/null 2>&1; then
-              MONGO_NAME="urlshortner-db"
-            fi
-
-            # Preserve existing local database container if running
-            if docker inspect -f '{{.State.Running}}' "$MONGO_NAME" 2>/dev/null | grep -qx true; then
-              echo "Local MongoDB ($MONGO_NAME) is running; leaving it untouched."
-            elif docker inspect "$MONGO_NAME" >/dev/null 2>&1; then
-              echo "Starting existing local MongoDB container ($MONGO_NAME)."
-              docker start "$MONGO_NAME"
+            # Local MongoDB only (urlshortner-db is the "mongo" service in docker-compose.prod.yml)
+            MONGO=urlshortner-db
+            if [ "$(docker inspect -f '{{.State.Running}}' "$MONGO" 2>/dev/null)" = "true" ]; then
+              # MongoDB is already running: make sure it is on the app network, then update only the app
+              echo "Local MongoDB ($MONGO) is running; updating only the app."
+              docker inspect -f '{{json .NetworkSettings.Networks}}' "$MONGO" | grep -q '"urlshortner-net"' || \
+                docker network connect urlshortner-net "$MONGO"
+              docker compose -p shawty -f docker-compose.prod.yml up -d --no-deps --force-recreate app
             else
-              echo "No local MongoDB container detected. Connecting to cloud/external MongoDB."
+              # MongoDB is not running: start the whole Compose stack (MongoDB first, then the app)
+              echo "Local MongoDB ($MONGO) is not running; starting the full Compose stack."
+              docker compose -p shawty -f docker-compose.prod.yml up -d --force-recreate
             fi
-
-            # Attach local MongoDB to network if it exists
-            if docker inspect "$MONGO_NAME" >/dev/null 2>&1; then
-              if ! docker inspect -f '{{json .NetworkSettings.Networks}}' "$MONGO_NAME" | grep -q '"urlshortner-net"'; then
-                docker network connect urlshortner-net "$MONGO_NAME"
-              fi
-            fi
-
-            # Update only the application container
-            docker compose -p shawty \
-              -f docker-compose.prod.yml up -d \
-              --no-deps --force-recreate app
 
             # Verify deployment health
             echo "Verifying application health..."
@@ -177,10 +188,11 @@ jobs:
               exit 1
             fi
 
-            # Clean up old images to prevent EC2 disk exhaustion
+            # Remove unused images: older Shawty tags, then any dangling layers.
+            # Only Shawty images are targeted, so other apps' images on this host are left alone.
+            docker images "$IMAGE" --format '{{.Repository}}:{{.Tag}}' \
+              | grep -v ":$IMAGE_TAG\$" \
+              | xargs -r docker rmi >/dev/null 2>&1 || true
             docker image prune -f >/dev/null 2>&1 || true
-
-            # Remove registry credentials from local config
-            docker logout ghcr.io
 
             echo "Successfully deployed $IMAGE:$IMAGE_TAG"
