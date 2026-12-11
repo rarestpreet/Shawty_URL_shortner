@@ -76,9 +76,9 @@ jobs:
         env:
           ENV_APP: ${{ secrets.ENV_APP }}
         run: |
-          umask 077
           printf '%s\n' "$ENV_APP" > .env
           test -s .env || { echo "ENV_APP secret is empty or missing"; exit 1; }
+          chmod 644 .env
 
       - name: Upload Compose file and .env payload
         uses: appleboy/scp-action@v0.1.7
